@@ -11,7 +11,8 @@ Lean Chip Engine (`lce/`).
 
 * **R**: the RTL model, from Yosys.
 * **G**: the gate model, from the sky130 netlist that synthesis produces.
-* **Proof 1**: R meets your specification. **Proof 2**: G refines R.
+* **Proof 1**: R meets your specification. Its Functional Formal Verification 
+* **Proof 2**: G refines R and is a gate-level cross-check.
 
 ## 1. Install
 
