@@ -1,0 +1,16 @@
+[project]
+name = "lean-chip-engine"
+version = "0.1.0"
+description = "Compile a Yosys JSON netlist into a Lean 4 DUT model (Axilicon)"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+lce = "lce.__main__:main"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["lce"]

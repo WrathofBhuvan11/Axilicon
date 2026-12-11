@@ -1,0 +1,4827 @@
+{
+ "cells": {
+  "$add": {
+   "bool_params": [
+    "A_SIGNED",
+    "B_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.add",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "B_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "B_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "B_WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$adff": {
+   "bool_params": [
+    "CLK_POLARITY",
+    "ARST_POLARITY"
+   ],
+   "edge_ports": [
+    "CLK",
+    "ARST"
+   ],
+   "lean": "Hw.Cells.adff",
+   "note": "async reset",
+   "params": [
+    {
+     "default": "0",
+     "name": "WIDTH"
+    },
+    {
+     "default": "1'b1",
+     "name": "CLK_POLARITY"
+    },
+    {
+     "default": "1'b1",
+     "name": "ARST_POLARITY"
+    },
+    {
+     "default": "0",
+     "name": "ARST_VALUE"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "CLK"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "ARST"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "D"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "Q"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [
+    "Q"
+   ],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$adffe": {
+   "bool_params": [
+    "CLK_POLARITY",
+    "EN_POLARITY",
+    "ARST_POLARITY"
+   ],
+   "edge_ports": [
+    "CLK",
+    "ARST"
+   ],
+   "lean": "Hw.Cells.adffe",
+   "note": "async reset; not produced by our script",
+   "params": [
+    {
+     "default": "0",
+     "name": "WIDTH"
+    },
+    {
+     "default": "1'b1",
+     "name": "CLK_POLARITY"
+    },
+    {
+     "default": "1'b1",
+     "name": "EN_POLARITY"
+    },
+    {
+     "default": "1'b1",
+     "name": "ARST_POLARITY"
+    },
+    {
+     "default": "0",
+     "name": "ARST_VALUE"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "CLK"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "ARST"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "EN"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "D"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "Q"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [
+    "Q"
+   ],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$adlatch": {
+   "bool_params": [
+    "EN_POLARITY",
+    "ARST_POLARITY"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.adlatch",
+   "note": "not produced by our script",
+   "params": [
+    {
+     "default": "0",
+     "name": "WIDTH"
+    },
+    {
+     "default": "1'b1",
+     "name": "EN_POLARITY"
+    },
+    {
+     "default": "1'b1",
+     "name": "ARST_POLARITY"
+    },
+    {
+     "default": "0",
+     "name": "ARST_VALUE"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "EN"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "ARST"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "D"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "Q"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [
+    "Q"
+   ],
+   "status": "Refuse: latch",
+   "x_undef": false
+  },
+  "$aldff": {
+   "bool_params": [
+    "CLK_POLARITY",
+    "ALOAD_POLARITY"
+   ],
+   "edge_ports": [
+    "CLK",
+    "ALOAD"
+   ],
+   "lean": "Hw.Cells.aldff",
+   "note": "async load",
+   "params": [
+    {
+     "default": "0",
+     "name": "WIDTH"
+    },
+    {
+     "default": "1'b1",
+     "name": "CLK_POLARITY"
+    },
+    {
+     "default": "1'b1",
+     "name": "ALOAD_POLARITY"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "CLK"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "ALOAD"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "AD"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "D"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "Q"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [
+    "Q"
+   ],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$aldffe": {
+   "bool_params": [
+    "CLK_POLARITY",
+    "EN_POLARITY",
+    "ALOAD_POLARITY"
+   ],
+   "edge_ports": [
+    "CLK",
+    "ALOAD"
+   ],
+   "lean": "Hw.Cells.aldffe",
+   "note": "async load; not produced by our script",
+   "params": [
+    {
+     "default": "0",
+     "name": "WIDTH"
+    },
+    {
+     "default": "1'b1",
+     "name": "CLK_POLARITY"
+    },
+    {
+     "default": "1'b1",
+     "name": "EN_POLARITY"
+    },
+    {
+     "default": "1'b1",
+     "name": "ALOAD_POLARITY"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "CLK"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "ALOAD"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "AD"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "EN"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "D"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "Q"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [
+    "Q"
+   ],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$allconst": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": null,
+   "note": "universal quantifier",
+   "params": [
+    {
+     "default": "0",
+     "name": "WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Refuse: formal",
+   "x_undef": false
+  },
+  "$allseq": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": null,
+   "note": "universal quantifier",
+   "params": [
+    {
+     "default": "0",
+     "name": "WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Refuse: formal",
+   "x_undef": false
+  },
+  "$alu": {
+   "bool_params": [
+    "A_SIGNED",
+    "B_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.alu",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "B_SIGNED"
+    },
+    {
+     "default": "1",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "1",
+     "name": "B_WIDTH"
+    },
+    {
+     "default": "1",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "B_WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "CI"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "BI"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "X"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "CO"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$and": {
+   "bool_params": [
+    "A_SIGNED",
+    "B_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.and",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "B_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "B_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "B_WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$anyconst": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": null,
+   "note": "free but constant over time",
+   "params": [
+    {
+     "default": "0",
+     "name": "WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Refuse: formal",
+   "x_undef": false
+  },
+  "$anyinit": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": null,
+   "note": "global-clock semantics",
+   "params": [
+    {
+     "default": "0",
+     "name": "WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "D"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "Q"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Refuse: formal",
+   "x_undef": false
+  },
+  "$anyseq": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": "Hw.Cells.anyseq",
+   "note": "a free value every cycle",
+   "params": [
+    {
+     "default": "0",
+     "name": "WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": true
+  },
+  "$assert": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": null,
+   "note": "could later become a proof obligation",
+   "params": [],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "EN"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Drop: no outputs",
+   "x_undef": false
+  },
+  "$assume": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": null,
+   "note": "could later become an assumption",
+   "params": [],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "EN"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Drop: no outputs",
+   "x_undef": false
+  },
+  "$bmux": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": "Hw.Cells.bmux",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "S_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "(WIDTH << S_WIDTH)-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "S_WIDTH-1",
+     "name": "S"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$bweqx": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": null,
+   "note": "bitwise `===`; four-valued definition in `Hw/BV4.lean`",
+   "params": [
+    {
+     "default": "0",
+     "name": "WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Refuse: 4-valued",
+   "x_undef": false
+  },
+  "$bwmux": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": "Hw.Cells.bwmux",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "S"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$concat": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": "Hw.Cells.concat",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "B_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "B_WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "A_WIDTH+B_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$cover": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": null,
+   "note": "",
+   "params": [],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "EN"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Drop: no outputs",
+   "x_undef": false
+  },
+  "$demux": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": "Hw.Cells.demux",
+   "note": "",
+   "params": [
+    {
+     "default": "1",
+     "name": "WIDTH"
+    },
+    {
+     "default": "1",
+     "name": "S_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "S_WIDTH-1",
+     "name": "S"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "(WIDTH << S_WIDTH)-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$dff": {
+   "bool_params": [
+    "CLK_POLARITY"
+   ],
+   "edge_ports": [
+    "CLK"
+   ],
+   "lean": "Hw.Cells.dff",
+   "note": "either clock edge",
+   "params": [
+    {
+     "default": "0",
+     "name": "WIDTH"
+    },
+    {
+     "default": "1'b1",
+     "name": "CLK_POLARITY"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "CLK"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "D"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "Q"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [
+    "Q"
+   ],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$dffe": {
+   "bool_params": [
+    "CLK_POLARITY",
+    "EN_POLARITY"
+   ],
+   "edge_ports": [
+    "CLK"
+   ],
+   "lean": "Hw.Cells.dffe",
+   "note": "not produced by our script (enables stay as `$mux`)",
+   "params": [
+    {
+     "default": "0",
+     "name": "WIDTH"
+    },
+    {
+     "default": "1'b1",
+     "name": "CLK_POLARITY"
+    },
+    {
+     "default": "1'b1",
+     "name": "EN_POLARITY"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "CLK"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "EN"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "D"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "Q"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [
+    "Q"
+   ],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$dffsr": {
+   "bool_params": [
+    "CLK_POLARITY",
+    "SET_POLARITY",
+    "CLR_POLARITY"
+   ],
+   "edge_ports": [
+    "CLK",
+    "SET",
+    "CLR"
+   ],
+   "lean": "Hw.Cells.dffsr",
+   "note": "async set/clear per bit",
+   "params": [
+    {
+     "default": "0",
+     "name": "WIDTH"
+    },
+    {
+     "default": "1'b1",
+     "name": "CLK_POLARITY"
+    },
+    {
+     "default": "1'b1",
+     "name": "SET_POLARITY"
+    },
+    {
+     "default": "1'b1",
+     "name": "CLR_POLARITY"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "CLK"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "SET"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "CLR"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "D"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "Q"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [
+    "Q"
+   ],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$dffsre": {
+   "bool_params": [
+    "CLK_POLARITY",
+    "SET_POLARITY",
+    "CLR_POLARITY",
+    "EN_POLARITY"
+   ],
+   "edge_ports": [
+    "CLK",
+    "SET",
+    "CLR"
+   ],
+   "lean": "Hw.Cells.dffsre",
+   "note": "async set/clear per bit; not produced by our script",
+   "params": [
+    {
+     "default": "0",
+     "name": "WIDTH"
+    },
+    {
+     "default": "1'b1",
+     "name": "CLK_POLARITY"
+    },
+    {
+     "default": "1'b1",
+     "name": "SET_POLARITY"
+    },
+    {
+     "default": "1'b1",
+     "name": "CLR_POLARITY"
+    },
+    {
+     "default": "1'b1",
+     "name": "EN_POLARITY"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "CLK"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "SET"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "CLR"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "EN"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "D"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "Q"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [
+    "Q"
+   ],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$div": {
+   "bool_params": [
+    "A_SIGNED",
+    "B_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.div",
+   "note": "at full width; `x` when B = 0",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "B_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "B_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "B_WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": true
+  },
+  "$divfloor": {
+   "bool_params": [
+    "A_SIGNED",
+    "B_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.divfloor",
+   "note": "literal transcription; `x` when B = 0",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "B_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "B_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "B_WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": true
+  },
+  "$dlatch": {
+   "bool_params": [
+    "EN_POLARITY"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.dlatch",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "WIDTH"
+    },
+    {
+     "default": "1'b1",
+     "name": "EN_POLARITY"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "EN"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "D"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "Q"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [
+    "Q"
+   ],
+   "status": "Refuse: latch",
+   "x_undef": false
+  },
+  "$dlatchsr": {
+   "bool_params": [
+    "EN_POLARITY",
+    "SET_POLARITY",
+    "CLR_POLARITY"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.dlatchsr",
+   "note": "not produced by our script",
+   "params": [
+    {
+     "default": "0",
+     "name": "WIDTH"
+    },
+    {
+     "default": "1'b1",
+     "name": "EN_POLARITY"
+    },
+    {
+     "default": "1'b1",
+     "name": "SET_POLARITY"
+    },
+    {
+     "default": "1'b1",
+     "name": "CLR_POLARITY"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "EN"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "SET"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "CLR"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "D"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "Q"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [
+    "Q"
+   ],
+   "status": "Refuse: latch",
+   "x_undef": false
+  },
+  "$eq": {
+   "bool_params": [
+    "A_SIGNED",
+    "B_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.eq",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "B_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "B_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "B_WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$equiv": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": null,
+   "note": "equivalence-checking cell",
+   "params": [],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "B"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "0",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Refuse: formal",
+   "x_undef": false
+  },
+  "$eqx": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": null,
+   "note": "`===`; four-valued definition in `Hw/BV4.lean` (simulation model)",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "B_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "B_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "B_WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Refuse: 4-valued",
+   "x_undef": false
+  },
+  "$fa": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": "Hw.Cells.fa",
+   "note": "",
+   "params": [
+    {
+     "default": "1",
+     "name": "WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "C"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "X"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$fair": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": null,
+   "note": "",
+   "params": [],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "EN"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Drop: no outputs",
+   "x_undef": false
+  },
+  "$ff": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": null,
+   "note": "global clock (`$global_clock`); only in formal flows, and only with `SIMLIB_FF`",
+   "params": [
+    {
+     "default": "0",
+     "name": "WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "D"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "Q"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Refuse: formal",
+   "x_undef": false
+  },
+  "$fsm": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": null,
+   "note": "only after `fsm_extract`",
+   "params": [
+    {
+     "default": "\"\"",
+     "name": "NAME"
+    },
+    {
+     "default": "1'b1",
+     "name": "CLK_POLARITY"
+    },
+    {
+     "default": "1'b1",
+     "name": "ARST_POLARITY"
+    },
+    {
+     "default": "1",
+     "name": "CTRL_IN_WIDTH"
+    },
+    {
+     "default": "1",
+     "name": "CTRL_OUT_WIDTH"
+    },
+    {
+     "default": "1",
+     "name": "STATE_BITS"
+    },
+    {
+     "default": "1",
+     "name": "STATE_NUM"
+    },
+    {
+     "default": "1",
+     "name": "STATE_NUM_LOG2"
+    },
+    {
+     "default": "0",
+     "name": "STATE_RST"
+    },
+    {
+     "default": "1'b0",
+     "name": "STATE_TABLE"
+    },
+    {
+     "default": "1",
+     "name": "TRANS_NUM"
+    },
+    {
+     "default": "4'b0x0x",
+     "name": "TRANS_TABLE"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "CLK"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "ARST"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "CTRL_IN_WIDTH-1",
+     "name": "CTRL_IN"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "CTRL_OUT_WIDTH-1",
+     "name": "CTRL_OUT"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Refuse: not produced",
+   "x_undef": false
+  },
+  "$ge": {
+   "bool_params": [
+    "A_SIGNED",
+    "B_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.ge",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "B_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "B_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "B_WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$gt": {
+   "bool_params": [
+    "A_SIGNED",
+    "B_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.gt",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "B_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "B_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "B_WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$initstate": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": null,
+   "note": "needs an initial-state model",
+   "params": [],
+   "ports": [
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "0",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Refuse: formal",
+   "x_undef": false
+  },
+  "$lcu": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": "Hw.Cells.lcu",
+   "note": "",
+   "params": [
+    {
+     "default": "1",
+     "name": "WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "P"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "G"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "CI"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "CO"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$le": {
+   "bool_params": [
+    "A_SIGNED",
+    "B_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.le",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "B_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "B_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "B_WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$live": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": null,
+   "note": "",
+   "params": [],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "EN"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Drop: no outputs",
+   "x_undef": false
+  },
+  "$logic_and": {
+   "bool_params": [
+    "A_SIGNED",
+    "B_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.logic_and",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "B_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "B_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "B_WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$logic_not": {
+   "bool_params": [
+    "A_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.logic_not",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$logic_or": {
+   "bool_params": [
+    "A_SIGNED",
+    "B_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.logic_or",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "B_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "B_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "B_WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$lt": {
+   "bool_params": [
+    "A_SIGNED",
+    "B_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.lt",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "B_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "B_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "B_WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$lut": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": "Hw.Cells.lut",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "LUT"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "0",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$macc": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": null,
+   "note": "only from `alumacc`/`booth`; its slices can read past `A`",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "B_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    },
+    {
+     "default": "4'b0000",
+     "name": "CONFIG"
+    },
+    {
+     "default": "4",
+     "name": "CONFIG_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "B_WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Refuse: not produced",
+   "x_undef": false
+  },
+  "$mem": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": null,
+   "note": "`memory -nomap` emits `$mem_v2`",
+   "params": [
+    {
+     "default": "\"\"",
+     "name": "MEMID"
+    },
+    {
+     "default": "1'b1",
+     "name": "RD_CLK_ENABLE"
+    },
+    {
+     "default": "1'b1",
+     "name": "RD_CLK_POLARITY"
+    },
+    {
+     "default": "1'b1",
+     "name": "RD_TRANSPARENT"
+    },
+    {
+     "default": "1'b1",
+     "name": "WR_CLK_ENABLE"
+    },
+    {
+     "default": "1'b1",
+     "name": "WR_CLK_POLARITY"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "RD_PORTS-1",
+     "name": "RD_CLK"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "RD_PORTS-1",
+     "name": "RD_EN"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "RD_PORTS*ABITS-1",
+     "name": "RD_ADDR"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "RD_PORTS*WIDTH-1",
+     "name": "RD_DATA"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WR_PORTS-1",
+     "name": "WR_CLK"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WR_PORTS*WIDTH-1",
+     "name": "WR_EN"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WR_PORTS*ABITS-1",
+     "name": "WR_ADDR"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WR_PORTS*WIDTH-1",
+     "name": "WR_DATA"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Refuse: not produced",
+   "x_undef": false
+  },
+  "$mem_v2": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": null,
+   "note": "supported subset; see `lce/memory.py`",
+   "params": [
+    {
+     "default": "\"\"",
+     "name": "MEMID"
+    },
+    {
+     "default": "1'b1",
+     "name": "RD_CLK_ENABLE"
+    },
+    {
+     "default": "1'b1",
+     "name": "RD_CLK_POLARITY"
+    },
+    {
+     "default": "1'b0",
+     "name": "RD_TRANSPARENCY_MASK"
+    },
+    {
+     "default": "1'b0",
+     "name": "RD_COLLISION_X_MASK"
+    },
+    {
+     "default": "1'b0",
+     "name": "RD_WIDE_CONTINUATION"
+    },
+    {
+     "default": "1'b0",
+     "name": "RD_CE_OVER_SRST"
+    },
+    {
+     "default": "1'b0",
+     "name": "RD_ARST_VALUE"
+    },
+    {
+     "default": "1'b0",
+     "name": "RD_SRST_VALUE"
+    },
+    {
+     "default": "1'b0",
+     "name": "RD_INIT_VALUE"
+    },
+    {
+     "default": "1'b1",
+     "name": "WR_CLK_ENABLE"
+    },
+    {
+     "default": "1'b1",
+     "name": "WR_CLK_POLARITY"
+    },
+    {
+     "default": "1'b0",
+     "name": "WR_PRIORITY_MASK"
+    },
+    {
+     "default": "1'b0",
+     "name": "WR_WIDE_CONTINUATION"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "RD_PORTS-1",
+     "name": "RD_CLK"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "RD_PORTS-1",
+     "name": "RD_EN"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "RD_PORTS-1",
+     "name": "RD_ARST"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "RD_PORTS-1",
+     "name": "RD_SRST"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "RD_PORTS*ABITS-1",
+     "name": "RD_ADDR"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "RD_PORTS*WIDTH-1",
+     "name": "RD_DATA"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WR_PORTS-1",
+     "name": "WR_CLK"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WR_PORTS*WIDTH-1",
+     "name": "WR_EN"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WR_PORTS*ABITS-1",
+     "name": "WR_ADDR"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WR_PORTS*WIDTH-1",
+     "name": "WR_DATA"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean (`Hw/Mem.lean`)",
+   "x_undef": false
+  },
+  "$meminit": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": null,
+   "note": "merged into `$mem_v2`",
+   "params": [
+    {
+     "default": "\"\"",
+     "name": "MEMID"
+    },
+    {
+     "default": "8",
+     "name": "ABITS"
+    },
+    {
+     "default": "8",
+     "name": "WIDTH"
+    },
+    {
+     "default": "1",
+     "name": "WORDS"
+    },
+    {
+     "default": "0",
+     "name": "PRIORITY"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "ABITS-1",
+     "name": "ADDR"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WORDS*WIDTH-1",
+     "name": "DATA"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Refuse: not produced",
+   "x_undef": false
+  },
+  "$meminit_v2": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": null,
+   "note": "merged into `$mem_v2`",
+   "params": [
+    {
+     "default": "\"\"",
+     "name": "MEMID"
+    },
+    {
+     "default": "8",
+     "name": "ABITS"
+    },
+    {
+     "default": "8",
+     "name": "WIDTH"
+    },
+    {
+     "default": "1",
+     "name": "WORDS"
+    },
+    {
+     "default": "0",
+     "name": "PRIORITY"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "ABITS-1",
+     "name": "ADDR"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WORDS*WIDTH-1",
+     "name": "DATA"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "EN"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Refuse: not produced",
+   "x_undef": false
+  },
+  "$memrd": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": null,
+   "note": "merged into `$mem_v2` by `memory -nomap`",
+   "params": [
+    {
+     "default": "\"\"",
+     "name": "MEMID"
+    },
+    {
+     "default": "8",
+     "name": "ABITS"
+    },
+    {
+     "default": "8",
+     "name": "WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "CLK_ENABLE"
+    },
+    {
+     "default": "0",
+     "name": "CLK_POLARITY"
+    },
+    {
+     "default": "0",
+     "name": "TRANSPARENT"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "CLK"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "EN"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "ABITS-1",
+     "name": "ADDR"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "DATA"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Refuse: not produced",
+   "x_undef": false
+  },
+  "$memrd_v2": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": null,
+   "note": "merged into `$mem_v2`",
+   "params": [
+    {
+     "default": "\"\"",
+     "name": "MEMID"
+    },
+    {
+     "default": "8",
+     "name": "ABITS"
+    },
+    {
+     "default": "8",
+     "name": "WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "CLK_ENABLE"
+    },
+    {
+     "default": "0",
+     "name": "CLK_POLARITY"
+    },
+    {
+     "default": "0",
+     "name": "TRANSPARENCY_MASK"
+    },
+    {
+     "default": "0",
+     "name": "COLLISION_X_MASK"
+    },
+    {
+     "default": "0",
+     "name": "ARST_VALUE"
+    },
+    {
+     "default": "0",
+     "name": "SRST_VALUE"
+    },
+    {
+     "default": "0",
+     "name": "INIT_VALUE"
+    },
+    {
+     "default": "0",
+     "name": "CE_OVER_SRST"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "CLK"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "EN"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "ARST"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "SRST"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "ABITS-1",
+     "name": "ADDR"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "DATA"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Refuse: not produced",
+   "x_undef": false
+  },
+  "$memwr": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": null,
+   "note": "merged into `$mem_v2`",
+   "params": [
+    {
+     "default": "\"\"",
+     "name": "MEMID"
+    },
+    {
+     "default": "8",
+     "name": "ABITS"
+    },
+    {
+     "default": "8",
+     "name": "WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "CLK_ENABLE"
+    },
+    {
+     "default": "0",
+     "name": "CLK_POLARITY"
+    },
+    {
+     "default": "0",
+     "name": "PRIORITY"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "CLK"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "EN"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "ABITS-1",
+     "name": "ADDR"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "DATA"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Refuse: not produced",
+   "x_undef": false
+  },
+  "$memwr_v2": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": null,
+   "note": "merged into `$mem_v2`",
+   "params": [
+    {
+     "default": "\"\"",
+     "name": "MEMID"
+    },
+    {
+     "default": "8",
+     "name": "ABITS"
+    },
+    {
+     "default": "8",
+     "name": "WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "CLK_ENABLE"
+    },
+    {
+     "default": "0",
+     "name": "CLK_POLARITY"
+    },
+    {
+     "default": "0",
+     "name": "PORTID"
+    },
+    {
+     "default": "0",
+     "name": "PRIORITY_MASK"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "CLK"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "EN"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "ABITS-1",
+     "name": "ADDR"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "DATA"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Refuse: not produced",
+   "x_undef": false
+  },
+  "$mod": {
+   "bool_params": [
+    "A_SIGNED",
+    "B_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.mod",
+   "note": "at full width; `x` when B = 0",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "B_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "B_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "B_WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": true
+  },
+  "$modfloor": {
+   "bool_params": [
+    "A_SIGNED",
+    "B_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.modfloor",
+   "note": "literal transcription; `x` when B = 0",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "B_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "B_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "B_WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": true
+  },
+  "$mul": {
+   "bool_params": [
+    "A_SIGNED",
+    "B_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.mul",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "B_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "B_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "B_WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$mux": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": "Hw.Cells.mux",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "S"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$ne": {
+   "bool_params": [
+    "A_SIGNED",
+    "B_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.ne",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "B_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "B_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "B_WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$neg": {
+   "bool_params": [
+    "A_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.neg",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$nex": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": null,
+   "note": "`!==`; four-valued definition in `Hw/BV4.lean`",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "B_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "B_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "B_WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Refuse: 4-valued",
+   "x_undef": false
+  },
+  "$not": {
+   "bool_params": [
+    "A_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.not",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$or": {
+   "bool_params": [
+    "A_SIGNED",
+    "B_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.or",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "B_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "B_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "B_WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$pmux": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": "Hw.Cells.pmux",
+   "note": "several select bits: `X_UNDEF`",
+   "params": [
+    {
+     "default": "0",
+     "name": "WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "S_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH*S_WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "S_WIDTH-1",
+     "name": "S"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": true
+  },
+  "$pos": {
+   "bool_params": [
+    "A_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.pos",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$pow": {
+   "bool_params": [
+    "A_SIGNED",
+    "B_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.pow",
+   "note": "equal signedness only; mixed signedness refused (Verilog typing not yet checked against Yosys)",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "B_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "B_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "B_WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": [
+    "A_SIGNED",
+    "B_SIGNED"
+   ],
+   "state_ports": [],
+   "status": "Lean (partly)",
+   "x_undef": true
+  },
+  "$print": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": null,
+   "note": "`$display`",
+   "params": [
+    {
+     "default": "\"\"",
+     "name": "FORMAT"
+    },
+    {
+     "default": "0",
+     "name": "ARGS_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "PRIORITY"
+    },
+    {
+     "default": "1",
+     "name": "TRG_ENABLE"
+    },
+    {
+     "default": "0",
+     "name": "TRG_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "TRG_POLARITY"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "EN"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "TRG_WIDTH-1",
+     "name": "TRG"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "ARGS_WIDTH-1",
+     "name": "ARGS"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Drop: no outputs",
+   "x_undef": false
+  },
+  "$reduce_and": {
+   "bool_params": [
+    "A_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.reduce_and",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$reduce_bool": {
+   "bool_params": [
+    "A_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.reduce_bool",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$reduce_or": {
+   "bool_params": [
+    "A_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.reduce_or",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$reduce_xnor": {
+   "bool_params": [
+    "A_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.reduce_xnor",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$reduce_xor": {
+   "bool_params": [
+    "A_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.reduce_xor",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$sdff": {
+   "bool_params": [
+    "CLK_POLARITY",
+    "SRST_POLARITY"
+   ],
+   "edge_ports": [
+    "CLK"
+   ],
+   "lean": "Hw.Cells.sdff",
+   "note": "not produced by our script (sync resets stay as `$mux`)",
+   "params": [
+    {
+     "default": "0",
+     "name": "WIDTH"
+    },
+    {
+     "default": "1'b1",
+     "name": "CLK_POLARITY"
+    },
+    {
+     "default": "1'b1",
+     "name": "SRST_POLARITY"
+    },
+    {
+     "default": "0",
+     "name": "SRST_VALUE"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "CLK"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "SRST"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "D"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "Q"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [
+    "Q"
+   ],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$sdffce": {
+   "bool_params": [
+    "CLK_POLARITY",
+    "EN_POLARITY",
+    "SRST_POLARITY"
+   ],
+   "edge_ports": [
+    "CLK"
+   ],
+   "lean": "Hw.Cells.sdffce",
+   "note": "not produced by our script",
+   "params": [
+    {
+     "default": "0",
+     "name": "WIDTH"
+    },
+    {
+     "default": "1'b1",
+     "name": "CLK_POLARITY"
+    },
+    {
+     "default": "1'b1",
+     "name": "EN_POLARITY"
+    },
+    {
+     "default": "1'b1",
+     "name": "SRST_POLARITY"
+    },
+    {
+     "default": "0",
+     "name": "SRST_VALUE"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "CLK"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "SRST"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "EN"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "D"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "Q"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [
+    "Q"
+   ],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$sdffe": {
+   "bool_params": [
+    "CLK_POLARITY",
+    "EN_POLARITY",
+    "SRST_POLARITY"
+   ],
+   "edge_ports": [
+    "CLK"
+   ],
+   "lean": "Hw.Cells.sdffe",
+   "note": "not produced by our script",
+   "params": [
+    {
+     "default": "0",
+     "name": "WIDTH"
+    },
+    {
+     "default": "1'b1",
+     "name": "CLK_POLARITY"
+    },
+    {
+     "default": "1'b1",
+     "name": "EN_POLARITY"
+    },
+    {
+     "default": "1'b1",
+     "name": "SRST_POLARITY"
+    },
+    {
+     "default": "0",
+     "name": "SRST_VALUE"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "CLK"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "SRST"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "EN"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "D"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "Q"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [
+    "Q"
+   ],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$shift": {
+   "bool_params": [
+    "A_SIGNED",
+    "B_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.shift",
+   "note": "signed negative B shifts left",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "B_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "B_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "B_WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$shiftx": {
+   "bool_params": [
+    "A_SIGNED",
+    "B_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.shiftx",
+   "note": "out-of-range bits are `X_UNDEF`",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "B_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "B_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "B_WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": true
+  },
+  "$shl": {
+   "bool_params": [
+    "A_SIGNED",
+    "B_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.shl",
+   "note": "shift amount always unsigned (Verilog)",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "B_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "B_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "B_WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$shr": {
+   "bool_params": [
+    "A_SIGNED",
+    "B_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.shr",
+   "note": "A extended before the logical shift",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "B_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "B_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "B_WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$slice": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": "Hw.Cells.slice",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "OFFSET"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$sop": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": "Hw.Cells.sop",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "DEPTH"
+    },
+    {
+     "default": "0",
+     "name": "TABLE"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "0",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$specify2": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": null,
+   "note": "timing annotation",
+   "params": [
+    {
+     "default": "0",
+     "name": "FULL"
+    },
+    {
+     "default": "1",
+     "name": "SRC_WIDTH"
+    },
+    {
+     "default": "1",
+     "name": "DST_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "SRC_DST_PEN"
+    },
+    {
+     "default": "0",
+     "name": "SRC_DST_POL"
+    },
+    {
+     "default": "0",
+     "name": "T_RISE_MIN"
+    },
+    {
+     "default": "0",
+     "name": "T_RISE_TYP"
+    },
+    {
+     "default": "0",
+     "name": "T_RISE_MAX"
+    },
+    {
+     "default": "0",
+     "name": "T_FALL_MIN"
+    },
+    {
+     "default": "0",
+     "name": "T_FALL_TYP"
+    },
+    {
+     "default": "0",
+     "name": "T_FALL_MAX"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "EN"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "SRC_WIDTH-1",
+     "name": "SRC"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "DST_WIDTH-1",
+     "name": "DST"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Drop: no outputs",
+   "x_undef": false
+  },
+  "$specify3": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": null,
+   "note": "timing annotation",
+   "params": [
+    {
+     "default": "0",
+     "name": "FULL"
+    },
+    {
+     "default": "1",
+     "name": "SRC_WIDTH"
+    },
+    {
+     "default": "1",
+     "name": "DST_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "EDGE_EN"
+    },
+    {
+     "default": "0",
+     "name": "EDGE_POL"
+    },
+    {
+     "default": "0",
+     "name": "SRC_DST_PEN"
+    },
+    {
+     "default": "0",
+     "name": "SRC_DST_POL"
+    },
+    {
+     "default": "0",
+     "name": "DAT_DST_PEN"
+    },
+    {
+     "default": "0",
+     "name": "DAT_DST_POL"
+    },
+    {
+     "default": "0",
+     "name": "T_RISE_MIN"
+    },
+    {
+     "default": "0",
+     "name": "T_RISE_TYP"
+    },
+    {
+     "default": "0",
+     "name": "T_RISE_MAX"
+    },
+    {
+     "default": "0",
+     "name": "T_FALL_MIN"
+    },
+    {
+     "default": "0",
+     "name": "T_FALL_TYP"
+    },
+    {
+     "default": "0",
+     "name": "T_FALL_MAX"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "EN"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "SRC_WIDTH-1",
+     "name": "SRC"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "DST_WIDTH-1",
+     "name": "DST"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "DST_WIDTH-1",
+     "name": "DAT"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Drop: no outputs",
+   "x_undef": false
+  },
+  "$specrule": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": null,
+   "note": "timing annotation",
+   "params": [
+    {
+     "default": "\"\"",
+     "name": "TYPE"
+    },
+    {
+     "default": "0",
+     "name": "T_LIMIT"
+    },
+    {
+     "default": "0",
+     "name": "T_LIMIT2"
+    },
+    {
+     "default": "1",
+     "name": "SRC_WIDTH"
+    },
+    {
+     "default": "1",
+     "name": "DST_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "SRC_PEN"
+    },
+    {
+     "default": "0",
+     "name": "SRC_POL"
+    },
+    {
+     "default": "0",
+     "name": "DST_PEN"
+    },
+    {
+     "default": "0",
+     "name": "DST_POL"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "EN_SRC"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "EN_DST"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "SRC_WIDTH-1",
+     "name": "SRC"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "DST_WIDTH-1",
+     "name": "DST"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Drop: no outputs",
+   "x_undef": false
+  },
+  "$sr": {
+   "bool_params": [
+    "SET_POLARITY",
+    "CLR_POLARITY"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.sr",
+   "note": "level-sensitive set/reset",
+   "params": [
+    {
+     "default": "0",
+     "name": "WIDTH"
+    },
+    {
+     "default": "1'b1",
+     "name": "SET_POLARITY"
+    },
+    {
+     "default": "1'b1",
+     "name": "CLR_POLARITY"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "SET"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "CLR"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "Q"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [
+    "Q"
+   ],
+   "status": "Refuse: latch",
+   "x_undef": false
+  },
+  "$sshl": {
+   "bool_params": [
+    "A_SIGNED",
+    "B_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.sshl",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "B_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "B_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "B_WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$sshr": {
+   "bool_params": [
+    "A_SIGNED",
+    "B_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.sshr",
+   "note": "arithmetic only if `A_SIGNED`",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "B_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "B_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "B_WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$sub": {
+   "bool_params": [
+    "A_SIGNED",
+    "B_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.sub",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "B_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "B_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "B_WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$tribuf": {
+   "bool_params": [],
+   "edge_ports": [],
+   "lean": null,
+   "note": "four-valued definition in `Hw/BV4.lean`; net resolution not yet",
+   "params": [
+    {
+     "default": "0",
+     "name": "WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "0",
+     "name": "EN"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Refuse: tri-state",
+   "x_undef": false
+  },
+  "$xnor": {
+   "bool_params": [
+    "A_SIGNED",
+    "B_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.xnor",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "B_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "B_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "B_WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  },
+  "$xor": {
+   "bool_params": [
+    "A_SIGNED",
+    "B_SIGNED"
+   ],
+   "edge_ports": [],
+   "lean": "Hw.Cells.xor",
+   "note": "",
+   "params": [
+    {
+     "default": "0",
+     "name": "A_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "B_SIGNED"
+    },
+    {
+     "default": "0",
+     "name": "A_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "B_WIDTH"
+    },
+    {
+     "default": "0",
+     "name": "Y_WIDTH"
+    }
+   ],
+   "ports": [
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "A_WIDTH-1",
+     "name": "A"
+    },
+    {
+     "dir": "input",
+     "lsb": "0",
+     "msb": "B_WIDTH-1",
+     "name": "B"
+    },
+    {
+     "dir": "output",
+     "lsb": "0",
+     "msb": "Y_WIDTH-1",
+     "name": "Y"
+    }
+   ],
+   "requires_equal": null,
+   "state_ports": [],
+   "status": "Lean",
+   "x_undef": false
+  }
+ },
+ "generated_by": "scripts/gen_interface.py (do not edit)",
+ "simlib": "/usr/share/yosys/simlib.v",
+ "simlib_sha256": "ff9ce5f89725c3050902a0fde063e5dfe8ed54e4b72d9c9ee99671d8707b9178"
+}

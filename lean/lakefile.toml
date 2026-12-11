@@ -1,0 +1,18 @@
+name = "silean_dut"
+version = "0.1.0"
+defaultTargets = ["Hw", "Spec"]
+
+# Cell semantics shared by every generated model (simlib cells, Liberty cells, memories).
+[[lean_lib]]
+name = "Hw"
+globs = ["Hw.+"]
+
+# The specification framework shared by every chip: traces, monitors, property
+# forms (Spec.Trace) and the proof principle that lifts one-event facts to runs
+# (Spec.Lift).
+[[lean_lib]]
+name = "Spec"
+globs = ["Spec.+"]
+
+# The chips themselves (generated models, specifications, proofs) live in
+# ../../chip_datasets/<chip>/{rtl_lean,lean_tb}, a Lean package that requires this one.

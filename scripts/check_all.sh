@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# Run every check of the engine and write lean_chip_engine/STATUS.md.
+#   scripts/check_all.sh
+# Checks: unit tests; Lean library build (Hw, counter model, counter proofs);
+# combinational cells vs simlib and Yosys eval; flip-flops and latches vs simlib;
+# memories vs simlib's $mem_v2 (lockstep); every chip: Yosys -> engine -> Lean
+# type-check -> lockstep against a simulation of the same netlist.
+set -uo pipefail
+ENGINE=$(cd "$(dirname "$0")/.." && pwd)
+[ -f "$HOME/.elan/env" ] && . "$HOME/.elan/env"
+cd "$ENGINE"
+LOG=build/check_all
+mkdir -p "$LOG"
+rows=()
+all=PASS
+add() { rows+=("| $1 | **$2** | $3 |"); [ "$2" = PASS ] || all=FAIL; }
+
+echo "== unit tests"
+/usr/bin/python3 -m unittest discover -s tests -t . > "$LOG/unittest.log" 2>&1
+n=$(grep -oE 'Ran [0-9]+ tests' "$LOG/unittest.log" | grep -oE '[0-9]+')
+if tail -1 "$LOG/unittest.log" | grep -q '^OK'; then add "Unit tests (engine rules, refusals)" PASS "$n tests"
+else add "Unit tests (engine rules, refusals)" FAIL "see $LOG/unittest.log"; fi
+
+echo "== lake build"
+if (cd lean && lake build && cd ../../chip_datasets && lake build counter) > "$LOG/lake.log" 2>&1; then
+  ax=$(grep -c "depends on axioms: \[propext, Classical.choice, Quot.sound\]" "$LOG/lake.log")
+  p2=$(grep -c "gates_refine_rtl' depends on axioms" "$LOG/lake.log")
+  add "Lean library build (cells, memories, crossings, counter proofs)" PASS \
+      "Proof 1 counter spec, rising and falling edge ($ax theorems, standard axioms); Proof 2 counter sky130 gates refine RTL ($p2 theorem)"
+else add "Lean library build" FAIL "see $LOG/lake.log"; fi
+
+echo "== combinational cells"
+scripts/validate_cells.sh > "$LOG/validate_cells.log" 2>&1
+t=$(grep '^TOTAL' "$LOG/validate_cells.log")
+if [[ $t =~ TOTAL:\ ([0-9]+)\ cases,\ 0\ failing ]]; then
+  add "Combinational cells vs simlib (iverilog) and Yosys eval" PASS \
+      "$(grep -c '^\$' "$LOG/validate_cells.log") cells, ${BASH_REMATCH[1]} kernel-checked cases, 0 failing"
+else add "Combinational cells vs simlib and Yosys eval" FAIL "${t:-no total; see $LOG/validate_cells.log}"; fi
+
+echo "== storage cells"
+scripts/validate_storage.sh > "$LOG/validate_storage.log" 2>&1
+t=$(grep '^TOTAL' "$LOG/validate_storage.log")
+if [[ $t =~ TOTAL:\ ([0-9]+)\ events,\ 0\ failing ]]; then
+  add "Flip-flops and latches vs simlib (iverilog), random event runs" PASS \
+      "$(grep -cE '^\$[a-z]+ +generated' "$LOG/validate_storage.log") cells, ${BASH_REMATCH[1]} kernel-checked events, 0 failing"
+else add "Flip-flops and latches vs simlib" FAIL "${t:-no total; see $LOG/validate_storage.log}"; fi
+
+echo "== standard-cell libraries"
+scripts/validate_library.sh > "$LOG/validate_library.log" 2>&1
+t=$(grep "^TOTAL" "$LOG/validate_library.log")
+if [[ $t =~ TOTAL:\ ([0-9]+)\ libraries,\ ([0-9]+)\ theorems,\ 0\ failing ]]; then
+  add "Standard-cell libraries (Hw/<library>.lean, from Liberty) vs the PDK Verilog models" PASS \
+      "${BASH_REMATCH[1]} libraries ($(grep -oE '^[a-z0-9_]+: [0-9]+ cells' "$LOG/validate_library.log" | paste -sd ', ')), ${BASH_REMATCH[2]} kernel-checked theorems, 0 failing"
+else add "Standard-cell libraries vs PDK models" FAIL "${t:-no total; see $LOG/validate_library.log}"; fi
+
+echo "== four-valued cells"
+scripts/validate_cells4.sh > "$LOG/validate_cells4.log" 2>&1
+t=$(grep "^TOTAL" "$LOG/validate_cells4.log")
+if [[ $t =~ TOTAL:\ ([0-9]+)\ cases,\ ([0-9]+)\ bridge\ theorems,\ 0\ failing ]]; then
+  add "Four-valued cells (0/1/X/Z, Hw/BV4.lean) vs simlib, and bridges to the two-valued cells" PASS \
+      "$(grep -cE '^\$[a-z_]+ +generated' "$LOG/validate_cells4.log") cells, ${BASH_REMATCH[1]} kernel-checked cases, ${BASH_REMATCH[2]} bridge theorems (bv_decide, all values), 0 failing"
+else add "Four-valued cells vs simlib" FAIL "${t:-no total; see $LOG/validate_cells4.log}"; fi
+
+echo "== memories"
+/usr/bin/python3 scripts/validate_memory.py > "$LOG/validate_memory.log" 2>&1
+t=$(grep '^TOTAL' "$LOG/validate_memory.log")
+if [[ $t =~ TOTAL:\ ([0-9]+)/([0-9]+)\ configurations\ PASS,\ (.*)$ ]] && [ "${BASH_REMATCH[1]}" = "${BASH_REMATCH[2]}" ]; then
+  add "Memories (\$mem_v2) vs simlib's \$mem_v2, lockstep" PASS \
+      "${BASH_REMATCH[1]} random configurations (1–2 clocks, both edges, 1–2 write and 1–3 read ports), ${BASH_REMATCH[3]}"
+else add "Memories vs simlib's \$mem_v2" FAIL "${t:-no total; see $LOG/validate_memory.log}"; fi
+
+echo "== chips"
+scripts/build_datasets.sh > "$LOG/build_datasets.log" 2>&1
+STATUS=build/datasets/rtl/STATUS.md
+for chip in afifo axilxbar picorv32 tpu; do
+  row=$(grep "^| $chip |" "$STATUS")
+  lock=$(echo "$row" | awk -F'|' '{print $4}' | sed 's/^ *//; s/ *$//')
+  if [[ $row == *"type-checked"* && $lock == "**PASS**"* ]]; then
+    add "Chip $chip: Yosys -> engine -> Lean type-check -> lockstep" PASS "${lock#\*\*PASS\*\* }"
+  else add "Chip $chip" FAIL "$(echo "$row" | cut -c1-200)"; fi
+done
+
+{
+  echo "# Lean Chip Engine: status"
+  echo
+  echo "Generated by \`scripts/check_all.sh\` on $(date '+%Y-%m-%d %H:%M'). Do not edit; rerun the script."
+  echo "Logs: \`build/check_all/\`."
+  echo
+  echo "**Overall: $all**"
+  echo
+  echo "| Check | Result | Detail |"
+  echo "|---|---|---|"
+  printf '%s\n' "${rows[@]}"
+  echo
+  echo "## Cell coverage (from \`lce/cell_interface.json\`, all 93 cells of Yosys 0.33 simlib.v)"
+  echo
+  /usr/bin/python3 -I - <<'EOF'
+import json, collections
+c = json.load(open("lce/cell_interface.json"))["cells"]
+groups = collections.OrderedDict([
+    ("Mapped to Lean and placed by the engine", lambda v: v["status"].startswith("Lean") and "awaits" not in v["status"] and "refused" not in v["status"]),
+    ("Refused, each with its reason in CELLS.md (4-valued x, tri-state, formal-only, never produced by our script, latch)", lambda v: v["status"].startswith("Refuse")),
+    ("Dropped (no outputs, no effect on any signal)", lambda v: v["status"].startswith("Drop")),
+    ("Other", lambda v: True),
+])
+seen = set()
+print("| Group | Cells |")
+print("|---|---|")
+for g, f in groups.items():
+    names = sorted(k for k, v in c.items() if k not in seen and f(v))
+    seen.update(names)
+    if names:
+        print(f"| {g} ({len(names)}) | {' '.join('`' + n + '`' for n in names)} |")
+EOF
+} > STATUS.md
+echo "Overall: $all  (wrote $ENGINE/STATUS.md)"

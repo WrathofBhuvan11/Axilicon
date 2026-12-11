@@ -1,0 +1,10 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Lean build output
+lean/.lake/
+
+# Scratch output of the scripts (scripts/*.sh write here)
+build/
