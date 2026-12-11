@@ -1,21 +1,16 @@
-"""Differential validation of lean/Hw/Cells.lean against Yosys's own evaluator.
+"""Check lean/Hw/Cells.lean against Yosys's own evaluator and simlib.
 
-    /usr/bin/python3 scripts/validate_cells.py [--configs 12] [--vectors 12] [--seed 2026] [cells...]
+    python3 scripts/validate_cells.py [--configs 12] [--vectors 12] [--seed 2026] [cells...]
 
-For every cell type that has a Hw.Cells definition:
-  1. Draw random and edge-case parameter sets ("configs") and input vectors.
-  2. Write one RTLIL module holding one instance of the *internal* Yosys cell per
-     config (no Verilog front end involved), and ask Yosys `eval` for the outputs
-     on every vector.
-  3. Write a Lean file where each result is a theorem `... := by decide`, so the
-     Lean kernel checks that Hw.Cells computes exactly what Yosys computed.
-     The Lean call is built by the engine's own `lce.cells.call`, so the
-     generated interface (parameter and port order) is tested too.
-     Where Yosys says a bit is `x`, the cell must take an X_UNDEF argument, and
-     the Lean result must equal X_UNDEF's bit; this is checked with three
-     X_UNDEF values (all 0, all 1, alternating).
-Outputs go to build/validate/. Run `lake env lean` on the generated files
-(scripts/validate_cells.sh does both).
+For each cell with a Hw.Cells definition: draw random and edge-case parameter
+sets and input vectors, put one internal Yosys cell per set in an RTLIL module,
+and get outputs from Yosys `eval` and from iverilog on simlib.v. Then write
+each result as a Lean theorem proved `by decide`. The Lean calls come from
+lce.cells.call, so parameter and port order are tested as well. Where Yosys
+gives x, the cell must take X_UNDEF and return its bit (checked with X_UNDEF
+all 0, all 1 and alternating).
+
+Writes to build/validate/; scripts/validate_cells.sh also runs Lean on it.
 """
 
 from __future__ import annotations
@@ -39,17 +34,15 @@ SIMLIB = "/usr/share/yosys/simlib.v"
 
 
 # ---------------------------------------------------------------- parameter generators
-# Test-data generation only: which parameter values to try. No semantics here.
 
 def g_unary(r):
     return {"A_SIGNED": r.randint(0, 1), "A_WIDTH": r.randint(1, 8), "Y_WIDTH": r.randint(1, 8)}
 
 
-# Yosys's own internal-cell checker (kernel/rtlil.cc) rejects some parameter
-# combinations, so valid netlists never contain them; only valid ones are drawn:
-#   bitwise / arithmetic / comparison cells: A_SIGNED == B_SIGNED
-#   $shl $shr $sshl $sshr: B_SIGNED == 0 (shift amounts are unsigned)
-#   $logic_and $logic_or $shift $shiftx: any combination
+# Only parameter combinations Yosys's cell checker (kernel/rtlil.cc) accepts:
+#   bitwise / arithmetic / comparison: A_SIGNED == B_SIGNED
+#   $shl $shr $sshl $sshr: B_SIGNED == 0
+#   $logic_and $logic_or $shift $shiftx: anything
 
 def g_binary_any(r, bmax=8):
     return {"A_SIGNED": r.randint(0, 1), "B_SIGNED": r.randint(0, 1),
@@ -72,13 +65,13 @@ def g_shift_signed_b(r):
     return g_binary_any(r, bmax=4)
 
 
-def g_shiftx(r):  # Yosys's checker also requires A_SIGNED == 0 for $shiftx
+def g_shiftx(r):  # $shiftx also needs A_SIGNED == 0
     p = g_binary_any(r, bmax=4)
     p["A_SIGNED"] = 0
     return p
 
 
-def g_slice(r):  # Yosys's checker requires OFFSET + Y_WIDTH <= A_WIDTH
+def g_slice(r):  # needs OFFSET + Y_WIDTH <= A_WIDTH
     aw = r.randint(1, 8)
     yw = r.randint(1, aw)
     return {"OFFSET": r.randint(0, aw - yw), "A_WIDTH": aw, "Y_WIDTH": yw}
@@ -148,7 +141,7 @@ def rtlil_const(value: int, w: int) -> str:
 
 
 class ConstSig:
-    """`sig` for lce.cells.call: constant bit lists become Lean literals."""
+    """`sig` for lce.cells.call: constant bits become Lean literals."""
 
     def __init__(self) -> None:
         self.x_value = "0"
@@ -175,7 +168,7 @@ def run_cell(cell_type: str, n_cfg: int, n_vec: int, r: random.Random) -> dict:
         full = {q["name"]: p.get(q["name"], lc._verilog_int(q["default"])) for q in info["params"]}
         cfgs.append(full)
 
-    # RTLIL: one instance per config, each with its own port wires
+    # RTLIL: one instance per config, each with its own wires
     lines, port_no = ["module \\t"], 1
     for k, prm in enumerate(cfgs):
         w = widths(cell_type, prm)
@@ -214,14 +207,14 @@ def run_cell(cell_type: str, n_cfg: int, n_vec: int, r: random.Random) -> dict:
     (d / "eval.ys").write_text("\n".join(script) + "\n")
     expected_n = n_vec * n_cfg * len(outs)
 
-    # Reference 1: Yosys's C++ evaluator (`eval`) on the internal cells.
+    # Reference 1: Yosys `eval` on the internal cells.
     proc = subprocess.run(["yosys", "-s", "eval.ys"], cwd=d, capture_output=True, text=True)
     (d / "yosys.log").write_text(proc.stdout + proc.stderr)
     ev = {}
     for name, kk, width, bits in re.findall(r"Eval result: \\(\w+)_(\d+) = (\d+)'([01x]+)\.", proc.stdout):
         ev.setdefault((name, int(kk)), []).append(bits if len(bits) == int(width) else bits * int(width))
     out_text = proc.stdout + proc.stderr
-    if "Found error in internal cell" in out_text:  # the generated cell itself is invalid
+    if "Found error in internal cell" in out_text:  # invalid generated cell
         return {"cell": cell_type, "status": "yosys-rejected-cells", "detail": f"see {d / 'yosys.log'}"}
     eval_ok = sum(len(x) for x in ev.values()) == expected_n
     eval_note = ""
@@ -229,7 +222,7 @@ def run_cell(cell_type: str, n_cfg: int, n_vec: int, r: random.Random) -> dict:
         m = re.search(r"ERROR: (.*)", out_text) or re.search(r"(Failed to evaluate signal.*)", out_text)
         eval_note = m.group(1).strip() if m else "no results"
 
-    # Reference 2: simlib.v itself, simulated by iverilog (the file Hw.Cells transcribes).
+    # Reference 2: simlib.v under iverilog.
     tb = ["module tb;"]
     for k, prm in enumerate(cfgs):
         w = widths(cell_type, prm)
@@ -257,7 +250,7 @@ def run_cell(cell_type: str, n_cfg: int, n_vec: int, r: random.Random) -> dict:
     if sum(len(x) for x in sim.values()) != expected_n:
         return {"cell": cell_type, "status": "iverilog-failed", "detail": f"see {d / 'iverilog.log'}"}
 
-    # Compare the two Yosys references bit by bit (data only, no semantics).
+    # Compare the two references bit by bit.
     cmp = {"agree": 0, "eval_more_defined": 0, "conflict": 0, "eval_missing": 0}
     conflicts = []
     for v in range(n_vec):
@@ -272,12 +265,12 @@ def run_cell(cell_type: str, n_cfg: int, n_vec: int, r: random.Random) -> dict:
                     if sb == eb:
                         cmp["agree"] += 1
                     elif sb == "x" and eb in "01":
-                        cmp["eval_more_defined"] += 1   # covered: the model's free input can take eb
+                        cmp["eval_more_defined"] += 1   # the free input covers eb
                     else:
                         cmp["conflict"] += 1
                         conflicts.append(f"cfg {k} vec {v} {port}: simlib {s} vs eval {e}")
 
-    # Lean theorems: Hw.Cells must equal simlib exactly; x bits must be X_UNDEF's bits.
+    # Theorems: Hw.Cells equals simlib; x bits equal X_UNDEF bits.
     sig = ConstSig()
     L = ["import Hw.Cells", "set_option maxRecDepth 10000", ""]
     cases, problems = 0, list(conflicts)
@@ -326,7 +319,7 @@ def main() -> None:
     ap.add_argument("--vectors", type=int, default=12)
     ap.add_argument("--seed", type=int, default=2026)
     args = ap.parse_args()
-    # combinational cells only; storage cells are checked by validate_storage.py
+    # combinational only; validate_storage.py does storage cells
     todo = args.cells or sorted(c for c, i in lc.interface()["cells"].items()
                                 if i["lean"] and not i["state_ports"])
     OUT.mkdir(parents=True, exist_ok=True)

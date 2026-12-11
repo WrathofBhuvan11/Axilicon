@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# Proof 3 for one chip: G from LibreLane's synthesis netlist, P from its routed netlist, then the
-# refinement P -> G, all from the full-flow run (scripts/librelane_full.sh CHIP).
-#   scripts/proof3_chain.sh CHIP TOP CAMEL [CHUNKS]     e.g. scripts/proof3_chain.sh afifo afifo Afifo 8
-# Writes ../chip_datasets/<CHIP>/rtl_lean/{Gates,Routed}.lean and ../chip_datasets/<CHIP>/lean_tb/Proof3{,/*}.lean.
+# Proof 3 by hand: G and P from one full-flow run, then P refines G.
+# scripts/axilicon.sh CHIP --proofs 3 does the same.
+#   scripts/proof3_chain.sh CHIP TOP CAMEL [CHUNKS]    e.g. afifo afifo Afifo 8
 # Then: cd ../chip_datasets && lake build <CHIP>.lean_tb.Proof3
 set -u
 chip=$1; top=$2; camel=$3; chunks=${4:-8}

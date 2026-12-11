@@ -1,15 +1,11 @@
 #!/usr/bin/env bash
-# Elaborate Verilog into the word-level Yosys JSON netlist the engine reads.
+# Elaborate Verilog into the Yosys JSON netlist the engine reads:
+#   proc; flatten; opt_clean; memory -nomap; write_json
 #
 #   scripts/elaborate.sh <top> <out.json> <file.v> [<file.v> ...]
-#
-# Optional parameter overrides, as name/value pairs:
 #   CHPARAM="WRITE_ON_POSEDGE 1 LGFIFO 3" scripts/elaborate.sh afifo afifo.json afifo.v
 #
-# The script is the one from Section 3.3 of the plan:
-#   proc; flatten; opt_clean; memory -nomap; write_json
-# FORMAL is deliberately NOT defined, so `ifdef FORMAL` checks inside the RTL
-# are left out of the DUT model.
+# FORMAL is not defined, so `ifdef FORMAL` blocks stay out of the model.
 set -euo pipefail
 
 if [ $# -lt 3 ]; then

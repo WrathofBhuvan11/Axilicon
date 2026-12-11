@@ -1,46 +1,29 @@
-"""Generate a Lean cell library and an engine cell table from a Liberty file.
+"""Generate a Lean cell library and an engine cell table from Liberty.
 
-    # from a LibreLane run (library, Liberty corners, cell models, exclusion lists):
-    /usr/bin/python3 scripts/gen_liberty.py --librelane RUN/resolved.json
-    # or with every path given:
-    /usr/bin/python3 scripts/gen_liberty.py --lib LIB.lib --library NAME \\
+    python3 scripts/gen_liberty.py --librelane RUN/resolved.json
+    python3 scripts/gen_liberty.py --lib LIB.lib --library NAME \
         [--corners A.lib B.lib ...] [--models a.v b.v ...] [--no-synth FILE] [--no-pnr FILE]
 
-Nothing about a particular PDK is built in. A LibreLane run's `resolved.json`
-names the standard-cell library (`STD_CELL_LIBRARY`), one Liberty file per
-timing corner (`LIB`), the corner synthesis maps against (`DEFAULT_CORNER`),
-the PDK's Verilog cell models (`CELL_VERILOG_MODELS`), and the cells synthesis
-and placement may not use (`SYNTH_EXCLUDED_CELL_FILE`, `PNR_EXCLUDED_CELL_FILE`,
-`EXTRA_EXCLUDED_CELLS`). The generator reads those and writes, mechanically
-and only from the Liberty text (nothing typed by hand):
-  * lean/Hw/<library>.lean       one Lean definition per cell (namespace Hw.<library>)
-  * lce/lib_<library>.json       the engine's table: ports, directions, event ports,
-                                 state variable, output functions, status per cell,
-                                 whether synthesis and placement may use the cell
-  * libraries/<library>.md       every cell with its status
-  * LIBRARIES.md                 one line per generated library (rebuilt each run)
+With --librelane, the library, corner files, cell models and exclusion lists
+come from the run's resolved.json. Outputs, all derived from the Liberty text:
+  lean/Hw/<library>.lean     one definition per cell (namespace Hw.<library>)
+  lce/lib_<library>.json     ports, event pins, state, functions, status per cell
+  libraries/<library>.md     every cell with its status
+  LIBRARIES.md               one line per generated library
 
-Every other Liberty file of the library (the other corners) is parsed too. A
-cell whose function, pins or storage group differ between two corners is
-refused: the Lean definition would depend on the corner.
+All corners are parsed; a cell whose pins, functions or storage differ
+between corners is refused.
 
-How a cell becomes Lean:
-  * Logic cell: each output's `function` becomes an expression over `BitVec 1`
-    (`!` -> `~~~`, `&` `*` -> `&&&`, `|` `+` -> `|||`, `^` -> `^^^`). Several
-    outputs give a tuple in Liberty's pin order.
-  * Flip-flop (`ff ("IQ","IQ_N")`): a storage cell in the engine's convention.
-    Arguments: each input pin in Liberty order; pins of `clocked_on`, `clear` and
-    `preset` are event pins, passed as `X_OLD X`; then the current `IQ`. Result:
-    the next `IQ`, with Liberty's semantics: `clear` and `preset` act at once and
-    as long as they hold (levels); both together give `clear_preset_var1`;
-    otherwise a 0->1 change of `clocked_on` loads `next_state`. Output pins are
-    separate functions of `IQ` (`<cell>_<pin>`).
-  * Refused, with the reason: latches and `statetable` cells (level-sensitive
-    storage, like the simlib latches), integrated clock gates (a latch on the
-    clock), outputs with `three_state` (tri-state), and constructs this
-    generator does not know. Cells with no output pins are dropped (fill, tap,
-    decap, diode).
-  * Pin names that are Lean keywords are written `«name»`.
+Logic cells: each output `function` becomes a BitVec 1 expression; several
+outputs make a tuple in pin order. Flip-flops (`ff ("IQ","IQ_N")`) take their
+inputs in Liberty order, with clocked_on/clear/preset as `X_OLD X` event pins,
+then the current IQ, and return the next IQ: clear and preset are levels,
+both together give clear_preset_var1, otherwise a rising clocked_on loads
+next_state. Output pins are separate functions of IQ (`<cell>_<pin>`).
+
+Refused: latches, statetables, clock gates, tri-state outputs and anything
+unrecognized. Cells without outputs (fill, tap, decap, diode) are dropped.
+Pin names that are Lean keywords are written `«name»`.
 """
 
 from __future__ import annotations
@@ -139,8 +122,8 @@ class FnError(ValueError):
 
 
 def bool_expr(src: str, rename) -> str:
-    """Liberty Boolean function -> Lean expression over `BitVec 1`.
-    Precedence (Liberty): `!`/postfix `'` > `^` > `&` `*` juxtaposition > `|` `+`."""
+    """Liberty function -> Lean BitVec 1 expression.
+    Precedence: `!` / postfix `'` > `^` > `&` `*` juxtaposition > `|` `+`."""
     toks = re.findall(r"[A-Za-z_][A-Za-z0-9_\[\]\.]*|[01]|[!'^&*|+()]", src)
     if "".join(toks) != re.sub(r"\s+", "", src):
         raise FnError(f"cannot read function {src!r}")
@@ -221,7 +204,7 @@ LEAN_KEYWORDS = {
 
 
 def lid(name: str) -> str:
-    """A Liberty pin name as a Lean identifier: as is, or `«name»` when it is a Lean keyword."""
+    """Pin name as a Lean identifier, `«name»` if it is a keyword."""
     return f"«{name}»" if name in LEAN_KEYWORDS else name
 
 
@@ -233,8 +216,8 @@ def lean_name(cell: str, prefix: str) -> str:
 
 
 def signature(g: Group) -> str:
-    """What decides a cell's Lean definition and status (pins, functions, storage
-    groups; not timing). Two corners of one library must agree on it."""
+    """The parts of a cell that fix its Lean definition (pins, functions,
+    storage; not timing). All corners must agree on them."""
     pins = [(p.args[0], p.attrs.get("direction"), p.attrs.get("function"), p.attrs.get("three_state"))
             for p in g.sub("pin")]
     st = [(k.kind, k.args, sorted(k.attrs.items())) for k in g.groups
@@ -356,12 +339,12 @@ def build_cell(g: Group, prefix: str, ns: str) -> tuple[dict, list[str]]:
 
 
 def from_librelane(path: str) -> dict:
-    """The standard-cell library setup of a LibreLane run, from its `resolved.json`."""
+    """Standard-cell library setup from a LibreLane resolved.json."""
     d = json.loads(Path(path).read_text(encoding="utf-8"))
     lib = d["STD_CELL_LIBRARY"]
     corners = d["LIB"]  # {corner pattern: [Liberty files]}
     default = d["DEFAULT_CORNER"]
-    mine = lambda fs: [f for f in fs if Path(f).name.startswith(lib)]  # noqa: E731  (not EXTRA_LIBS macros)
+    mine = lambda fs: [f for f in fs if Path(f).name.startswith(lib)]  # noqa: E731  (skip EXTRA_LIBS)
     synth = sorted({f for pat, fs in corners.items() if fnmatch.fnmatchcase(default, pat) for f in mine(fs)})
     if len(synth) != 1:
         raise SystemExit(f"{path}: DEFAULT_CORNER {default!r} selects {len(synth)} Liberty files of {lib}: {synth}")
@@ -380,8 +363,8 @@ def patterns(path: str | None) -> list[str]:
 
 
 def common_prefix(names: list[str], library: str) -> str:
-    """The cell-name prefix left out of the Lean names: `<library>__` when every cell
-    has it, else the longest common prefix ending in `_`, else nothing."""
+    """Prefix dropped from Lean names: `<library>__` if every cell has it, else the
+    longest common prefix ending in `_`, else none."""
     if names and all(n.startswith(library + "__") for n in names):
         return library + "__"
     pre = names[0] if names else ""
@@ -392,7 +375,7 @@ def common_prefix(names: list[str], library: str) -> str:
 
 
 def write_index() -> Path:
-    """LIBRARIES.md: one line per generated library table."""
+    """Rebuild LIBRARIES.md."""
     rows = ["# Standard-cell libraries", "",
             "Generated by `scripts/gen_liberty.py` from every `lce/lib_*.json`. Do not edit.",
             "\"Synthesis\" counts the cells a LibreLane synthesis run may use (cells not in",
@@ -444,7 +427,7 @@ def main() -> None:
     groups = lib.sub("cell")
     prefix = common_prefix([g.args[0] for g in groups], library)
 
-    # The other corners must give every cell the same pins, functions and storage.
+    # Other corners must agree on pins, functions and storage.
     sig = {g.args[0]: signature(g) for g in groups}
     corner_report, differs = {}, {}
     for c in ([] if args.skip_corners else cfg["corners"]):

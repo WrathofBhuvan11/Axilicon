@@ -1,14 +1,11 @@
 import Hw.Cells
 
 /-!
-# `Hw.PmuxProof`: `$pmux` with a symbolic select, for `bv_decide` (proof support only)
+# `Hw.PmuxProof`: `$pmux` with a symbolic select
 
-`Hw.Cells.pmux` picks slice `Nat.log2 S.toNat` of `B` when `S` is one-hot. `bv_decide`
-cannot bit-blast `Nat.log2` of a symbolic value, so a proof whose select is not a
-literal gets stuck. `pmux_eq` restates the cell with a priority chain over the select
-bits (`selFrom`), which unfolds to plain bit tests when the select width is a numeral.
-For a one-hot select the chain picks the same slice. Nothing here changes a cell or a
-model: `pmux_eq` is a theorem about `Hw.Cells.pmux`.
+`bv_decide` can't bit-blast `Nat.log2` of a symbolic select. `pmux_eq` restates
+`Hw.Cells.pmux` as a priority chain over the select bits (`selFrom`), which picks
+the same slice for a one-hot select. It is a theorem; no cell changes.
 -/
 
 namespace Hw
@@ -18,7 +15,7 @@ def selFrom (W n : Nat) (B : BitVec (W * n)) (S : BitVec n) : Nat → Nat → Bi
   | _, 0 => 0
   | k, m + 1 => if S.getLsbD k then B.extractLsb' (k * W) W else selFrom W n B S (k + 1) m
 
-/-- A nonzero `s` with `s &&& (s - 1) = 0` is a power of two: its only set bit is `log2 s`. -/
+/-- A nonzero `s` with `s &&& (s - 1) = 0` has only bit `log2 s` set. -/
 theorem testBit_one_hot {s : Nat} (h0 : s ≠ 0) (h1 : s &&& (s - 1) = 0) (j : Nat) :
     s.testBit j = decide (j = s.log2) := by
   have hle : 2 ^ s.log2 ≤ s := Nat.log2_self_le h0
@@ -45,7 +42,7 @@ theorem testBit_one_hot {s : Nat} (h0 : s ≠ 0) (h1 : s &&& (s - 1) = 0) (j : N
   · have h' : ¬ j = s.log2 := fun e => h e.symm
     simp [h, h']
 
-/-- The chain picks slice `L` when select bit `L` is the only one set and `L` is in range. -/
+/-- The chain picks slice `L` when `L` is the only select bit set. -/
 theorem selFrom_one_hot (W n : Nat) (B : BitVec (W * n)) (S : BitVec n) (L : Nat)
     (hS : ∀ j, S.getLsbD j = decide (j = L)) :
     ∀ m k, k ≤ L → L < k + m → selFrom W n B S k m = B.extractLsb' (L * W) W := by
@@ -61,7 +58,7 @@ theorem selFrom_one_hot (W n : Nat) (B : BitVec (W * n)) (S : BitVec n) (L : Nat
       rw [this]; simp only [Bool.false_eq_true, ↓reduceIte]
       exact ih (k + 1) (by omega) (by omega)
 
-/-- `$pmux` as a priority chain over its select bits (equal to the cell for every input). -/
+/-- `$pmux` as a priority chain, equal to the cell on every input. -/
 theorem pmux_eq (W n : Nat) (A : BitVec W) (B : BitVec (W * n)) (S : BitVec n) (X : BitVec W) :
     Cells.pmux W n A B S X =
       if S == 0#n then A else if (S &&& (S - 1#n)) == 0#n then selFrom W n B S 0 n else X := by

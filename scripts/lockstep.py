@@ -1,21 +1,15 @@
-"""Lockstep test: a generated Lean DUT model against a simulation of the same netlist.
+"""Lockstep test: an engine model against iverilog on the same netlist.
 
-    /usr/bin/python3 scripts/lockstep.py NETLIST.json [--name N] [--steps 200] [--seed 2026] [--top T]
+    python3 scripts/lockstep.py NETLIST.json [--name N] [--steps 200] [--seed 2026] [--top T]
 
-1. The engine compiles the netlist into a Lean model plus a port map (manifest).
-2. Yosys writes the same netlist back as Verilog (`write_verilog -noexpr
-   -norename`): every combinational cell and flip-flop is an instance of its
-   simlib module, memories become Verilog arrays. iverilog simulates it with
-   Yosys's simlib.v. This reference shares nothing with the engine but the netlist.
-3. One random stimulus drives both. Each step sets new data inputs, then toggles
-   one event input (clock or asynchronous control). The outputs are printed after
-   the data change and after the toggle, by the simulation and by `#eval` of the
-   Lean model.
-4. Both start from all-zero state (registers, memories, event-input levels). Lean's
-   free inputs: `x_...` = 0, crossing masks all ones (plain Verilog semantics).
-   Output bits the simulation leaves `x` are skipped and counted; every other bit
-   must agree.
-Outputs go to build/lockstep/<name>/.
+Yosys writes the netlist back as Verilog (`write_verilog -noexpr -norename`),
+simulated with simlib.v; it shares nothing with the engine but the netlist.
+Each random step changes data inputs, then toggles one event input. Outputs
+are compared after both, against `#eval` of the Lean model.
+
+Both start from all-zero state. Lean's `x_...` inputs are 0 and crossing
+masks all ones. Output bits the simulator leaves x are skipped and counted.
+Writes to build/lockstep/<name>/.
 """
 
 from __future__ import annotations
@@ -40,7 +34,7 @@ SIMLIB = "/usr/share/yosys/simlib.v"
 
 
 def vname(name: str) -> str:
-    """A Yosys object name as a Verilog identifier (escaped when needed)."""
+    """Yosys name as a Verilog identifier, escaped if needed."""
     if name.startswith("\\"):
         name = name[1:]
     if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_$]*", name):
@@ -89,7 +83,7 @@ def run_lockstep(netlist: str | Path, name: str | None = None, top: str | None =
     (d / "manifest.json").write_text(json.dumps(man, indent=1))
     ports = {p.name: p for p in mod.ports.values()}
 
-    # Reference netlist as Verilog, original cell names kept.
+    # Reference netlist as Verilog, cell names kept.
     if ref:
         (d / "ref.v").write_text(Path(ref).read_text())
     else:
@@ -132,7 +126,7 @@ def run_lockstep(netlist: str | Path, name: str | None = None, top: str | None =
         tb.append(f"    dut.{vname(c.name)}.Q = 0;")
     for c in mems:
         memid = str(c.params.get("MEMID", c.name))
-        arr = f"{vname(c.name)}.memory" if ref else vname(memid)  # simlib instance, or write_verilog's array
+        arr = f"{vname(c.name)}.memory" if ref else vname(memid)
         tb.append(f"    for (k = 0; k < {c.p('SIZE')}; k = k + 1) dut.{arr}[k] = 0;")
     tb.append("    #1;")
     outs = man["outputs"]
@@ -161,7 +155,7 @@ def run_lockstep(netlist: str | Path, name: str | None = None, top: str | None =
     if len(sim) != 2 * len(steps):
         return _error(name, f"simulation failed ({len(sim)} of {2 * len(steps)} lines), see {d / 'iverilog.log'}")
 
-    # Lean driver: the model (engine output, unchanged) followed by the stimulus.
+    # Lean driver: the model followed by the stimulus.
     ns = man["namespace"]
     L = [model, f"namespace {ns}", "", "def bin (v : BitVec n) : String :=",
          "  String.ofList ((List.range n).reverse.map fun k => if v.getLsbD k then '1' else '0')", ""]

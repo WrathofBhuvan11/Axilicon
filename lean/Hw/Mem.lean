@@ -1,21 +1,15 @@
 /-!
-# Memories in Lean Chip Engine DUT models
+# Memories
 
-The engine maps every Yosys `$mem_v2` cell to one `State` field of type
-`Hw.Mem n w`: an array of `n` words of `w` bits. The operations below are the
-only ones generated code uses, and each copies the cell's semantics in Yosys's
-`simlib.v`:
+Each Yosys `$mem_v2` becomes one `Hw.Mem n w` field (`n` words of `w` bits). Generated
+code uses only these operations, each following simlib:
 
-* `Mem.read`    a read port: the word at an address.
-* `Mem.write`   a write port: only the bits whose enable is 1 change.
-* `Mem.collide` two write ports writing the same address on the same edge with
-                no priority between them: the overlapping bits are undefined in
-                Yosys, so they take a free value supplied by the caller.
-* `bypass`      a transparent read port seeing a same-edge write to its address.
+* `Mem.read`: the word at an address.
+* `Mem.write`: bits with enable 1 change.
+* `Mem.collide`: two ports writing the same bits on one edge get a free value.
+* `bypass`: a transparent read sees a same-edge write.
 
-Addresses always come with a proof that they are in range: the engine refuses
-any memory where an address could fall outside it, because Yosys leaves that
-case undefined.
+Addresses carry an in-range proof; memories that could go out of range are refused.
 -/
 
 namespace Hw
@@ -33,17 +27,16 @@ theorem inRange {k n : Nat} (a : BitVec k) (h : 2 ^ k ≤ n) : a.toNat < n :=
 /-- Read port: the word at address `a`. -/
 def Mem.read (m : Mem n w) (a : BitVec k) (h : a.toNat < n) : BitVec w := m[a.toNat]
 
-/-- Word `i` of a memory at a fixed index (the engine only emits indices below `n`; the
-`else` branch is never taken). It carries no bound proof, so equal indices give
-identical terms, which keeps proofs about generated models simple. -/
+/-- Word `i` without a bound proof (the engine only emits `i < n`), so equal
+indices give identical terms in proofs. -/
 def Mem.at (m : Vector (BitVec w) n) (i : Nat) : BitVec w := if h : i < n then m[i] else 0
 
 /-- Write port: the bits of `d` whose enable bit is 1 replace those of word `a`. -/
 def Mem.write (m : Mem n w) (a : BitVec k) (h : a.toNat < n) (d en : BitVec w) : Mem n w :=
   m.set a.toNat (merge m[a.toNat] d en)
 
-/-- Two write ports on the same edge, no priority: where both write the same
-address, every bit both enable becomes `x`, the free value. -/
+/-- Two same-edge writes with no priority: bits both enable at the same address
+take the free value. -/
 def Mem.collide (m : Mem n w) (a : BitVec k) (_ha : a.toNat < n) (b : BitVec j)
     (hb : b.toNat < n) (ea eb x : BitVec w) : Mem n w :=
   if a.toNat = b.toNat then m.write b hb x (ea &&& eb) else m

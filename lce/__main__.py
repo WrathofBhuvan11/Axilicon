@@ -1,4 +1,4 @@
-"""Command line: python3 run_lce.py design.json -o ../chip_datasets/counter/rtl_lean/Rtl.lean [--top counter] [--manifest m.json]"""
+"""python3 run_lce.py design.json -o Rtl.lean [--top T] [--manifest m.json]"""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from .netlist import load, summary
 
 
 def main(argv: list[str] | None = None) -> int:
-    sys.setrecursionlimit(100000)  # dependency walks over deep combinational cones
+    sys.setrecursionlimit(100000)  # deep combinational cones
     ap = argparse.ArgumentParser(prog="lce", description="Lean Chip Engine: Yosys JSON netlist -> Lean DUT model")
     ap.add_argument("netlist", help="Yosys JSON file (from write_json, after proc; flatten)")
     ap.add_argument("-o", "--output", help="Lean file to write (default: print to stdout)")
@@ -29,7 +29,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         mod = load(args.netlist, args.top)
         if args.stats:
-            print(summary(mod), flush=True)  # before any error text on stderr
+            print(summary(mod), flush=True)  # before any stderr
         text = compile_netlist(mod, args.namespace, Path(args.netlist).name, man)
     except EngineError as e:
         print(e, file=sys.stderr)
@@ -38,7 +38,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.output:
         out = Path(args.output)
         out.parent.mkdir(parents=True, exist_ok=True)
-        # Always LF, also under Windows Python, so regenerated files are byte-identical.
+        # LF even on Windows, so reruns are byte-identical.
         with open(out, "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
         print(f"wrote {out}")

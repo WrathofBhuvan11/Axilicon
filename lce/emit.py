@@ -1,21 +1,17 @@
-"""Turn a flattened Yosys module into a Lean DUT model (the event model).
+"""Compile a flattened Yosys module into a Lean event model (see EVENT_MODEL.md).
 
-Shape of the generated model (see EVENT_MODEL.md):
+Generated pieces:
+  Input   non-event input ports, plus free values: `x_...` for undefined
+          results, `m_...` for crossing masks
+  State   event input levels, registers, memories, clocked read ports, and
+          crossing shadows `old_...`
+  Event   one per input bit wired to a clock or async control; it toggles
+  step    state after one event
+  rtlOut  outputs in a state
 
-* `Input`  - input ports that are not event inputs, plus free values: `x_...` for
-             results Yosys leaves undefined, `m_...` for clock-domain crossings;
-* `State`  - the level of every event input, every register, memory and clocked
-             read port, and the crossing shadows `old_...`;
-* `Event`  - one constructor per event input, i.e. per input bit wired straight
-             to a clock or asynchronous control port of a storage cell or memory
-             port. An event toggles that input;
-* `step (s : State) (e : Event) (i : Input) : State` - the state after one event;
-* `rtlOut (s : State) (i : Input) : Output` - the outputs in a state.
-
-Every flip-flop is a call to its Hw.Cells definition (`cells.storage_call`) with
-the edge ports' levels before and after the toggle; Lean decides whether it
-fires. Each combinational cell is one `let`. Python decides nothing about what a
-cell does; it only decides which cells an event reaches, from the netlist.
+Flops are calls to Hw.Cells with old and new edge levels, so Lean decides
+whether they fire. Combinational cells are `let`s. Python only works out which
+cells each event reaches.
 """
 
 from __future__ import annotations
@@ -36,12 +32,12 @@ LEAN_KEYWORDS = {
     "section", "set_option", "show", "structure", "syntax", "then", "theorem",
     "universe", "unless", "variable", "where", "with", "true", "false", "nomatch",
 }
-# Names used by the generated code itself.
+# Also taken by the generated code.
 RESERVED = LEAN_KEYWORDS | {"s", "i", "e", "State", "Input", "Output", "Event", "step", "rtlOut"}
 
 
 def lean_ident(name: str) -> str:
-    """A readable, valid Lean identifier for a Verilog or Yosys name."""
+    """Valid Lean identifier for a Verilog or Yosys name."""
     name = name.lstrip("\\$")
     name = re.sub(r"[^A-Za-z0-9_]", "_", name).strip("_") or "n"
     if name[0].isdigit():
@@ -58,12 +54,12 @@ def namespace_for(top: str) -> str:
 
 @dataclass(eq=False)
 class Word:
-    """A named group of bits with one driver: an input, a state field or a cell output."""
+    """Bits with one driver: an input, a state field or a cell output."""
 
     kind: str  # "input" | "state" | "wire" | "output"
     ident: str
     width: int
-    ltype: str = ""  # Lean type when not `BitVec width` (memories: `Hw.Mem n w`)
+    ltype: str = ""  # set for memories (`Hw.Mem n w`)
 
     @property
     def lean_type(self) -> str:
@@ -76,8 +72,7 @@ class Word:
 
 @dataclass(eq=False)
 class Element:
-    """Something that updates state when an event fires: a flip-flop, a memory write
-    port or a clocked memory read port."""
+    """A flop, memory write port or clocked read port."""
 
     kind: str  # "flop" | "wr" | "rd"
     tag: str  # readable name, used in mask names
@@ -86,7 +81,7 @@ class Element:
     events: set[str]  # events that can fire it
     spec: memory.MemSpec | None = None
     port: object = None
-    crossing: dict[str, set[int]] = field(default_factory=dict)  # event -> ids of crossing source words
+    crossing: dict[str, set[int]] = field(default_factory=dict)  # event -> crossing source ids
 
 
 class _SigCtx:
@@ -103,13 +98,10 @@ class _SigCtx:
 
 
 def tie_off_open_outputs(mod: Module) -> int:
-    """Give every unconnected output pin of a known cell its own fresh net.
+    """Tie each unconnected output pin to its own fresh net and return the count.
 
-    Gate netlists leave unused outputs out of the instance (a `conb_1` tie cell
-    used only for its LO pin has no HI connection). An output that drives
-    nothing has no effect on any signal, so a fresh net that nobody reads is
-    exactly its meaning. An unconnected *input* is different (a floating pin has
-    no defined value) and stays an error. Returns the number of pins tied off."""
+    Gate netlists omit unused outputs (a conb_1 used only for LO has no HI).
+    A floating input is still an error."""
     used = [b for p in mod.ports.values() for b in p.bits if isinstance(b, int)]
     used += [b for c in mod.cells.values() for bits in c.conns.values() for b in bits if isinstance(b, int)]
     nxt = max(used, default=0) + 1
@@ -150,30 +142,30 @@ class Emitter:
         self.inputs: list[Word] = []
         self.port_of_input: dict[int, str] = {}  # id(input word) -> port name
         self.outputs: list[tuple[Word, list[Bit], str]] = []
-        self.events: list[tuple[str, Word, str, int]] = []  # (event name, level word, port, bit index)
+        self.events: list[tuple[str, Word, str, int]] = []  # (name, level, port, bit)
         self.trig: dict[Bit, Word] = {}  # input bit -> its level word
-        self.clk_alias: dict[Bit, tuple[Bit, bool]] = {}  # clock-tree net bit -> (input bit, inverted)
-        self.clock_cells: set[str] = set()  # buffers/inverters on clock or reset trees
-        self.nx_defs: dict[str, dict[str, str]] = {}  # event -> field -> its next-value definition
+        self.clk_alias: dict[Bit, tuple[Bit, bool]] = {}  # clock-tree bit -> (input bit, inverted)
+        self.clock_cells: set[str] = set()  # bufs/invs on clock or reset trees
+        self.nx_defs: dict[str, dict[str, str]] = {}  # event -> field -> next-value def
         self.out_defs: dict[str, str] = {}  # output field -> its definition
-        self._def_names: set[str] = set(RESERVED)  # top-level definition names
+        self._def_names: set[str] = set(RESERVED)
         self.changers: dict[int, set[str]] = {}  # id(state word) -> events that can change it
-        # id(state word) -> the clock events among them (not asynchronous controls)
+        # id(state word) -> its clock events (no async controls)
         self.clock_changers: dict[int, set[str]] = {}
         self.elements: list[Element] = []
-        self.shadows: dict[tuple[int, str], Word] = {}  # (id(source), reading event) -> State field
+        self.shadows: dict[tuple[int, str], Word] = {}  # (source id, event) -> field
         self.state_words: list[Word] = []
         self._used: set[str] = set()
         self._input_fields: set[str] = set()
         self._state_fields: set[str] = set()
-        self.oracles: dict[str, Word] = {}  # key -> free Input field (x results)
-        self.masks: dict[str, Word] = {}  # key -> free Input field (crossing masks)
-        self.mask_meta: dict[str, dict] = {}  # key -> {event, reader bit, source}
+        self.oracles: dict[str, Word] = {}  # free inputs for x results
+        self.masks: dict[str, Word] = {}  # free inputs for crossing masks
+        self.mask_meta: dict[str, dict] = {}  # event, reader bit, source
         self.mem_word: dict[str, Word] = {}
         self.rdreg_word: dict[tuple[str, int], Word] = {}
         self.memrd_cells: dict[str, tuple[memory.MemSpec, memory.RdPort]] = {}
-        self.stateout: dict[str, tuple[str, Word]] = {}  # derived flop output -> (Lean fn, state word)
-        self._subst: dict[int, str] = {}  # id(word) -> Lean name replacing its reference
+        self.stateout: dict[str, tuple[str, Word]] = {}  # derived flop output -> (fn, state)
+        self._subst: dict[int, str] = {}  # id(word) -> replacement name
         self._reads: dict[str, frozenset[int]] = {}
         self._xkey, self._xbase, self._xcount = "?", "const", 0
 
@@ -188,8 +180,7 @@ class Emitter:
         return name
 
     def _best_name(self, bits: list[Bit]) -> str | None:
-        """A visible Verilog net name that covers exactly these bits, if any; for a
-        single bit, otherwise `net[k]` of a visible net that contains it."""
+        """A visible net name covering exactly these bits, or `net[k]` for one bit."""
         for n in self.mod.netnames.values():
             if not n.hidden and n.bits == bits:
                 return n.name
@@ -236,8 +227,7 @@ class Emitter:
             except EngineError as e:
                 self._fail(str(e))
 
-        # Event inputs: every bit on an edge port must be a top-level input bit
-        # (or a constant, which never toggles).
+        # Every edge-port bit must be a top-level input bit or a constant.
         in_bit: dict[Bit, tuple[str, int]] = {}
         for port in mod.ports.values():
             if port.direction == "input":
@@ -246,10 +236,8 @@ class Emitter:
                         in_bit[b] = (port.name, k)
         trig_bits: list[Bit] = []
 
-        # Clock trees: an edge port may be reached from its input pin through a chain
-        # of cells that are exactly buffers or inverters (decided from each cell's
-        # documented function, cells.buffer_kind). Such a pin sees that input's level,
-        # negated once per inverter. Any other cell on the path is refused below.
+        # An edge port may reach its input through buffers and inverters only
+        # (cells.buffer_kind). Anything else on the path is refused below.
         comb_drv: dict[Bit, Cell] = {}
         for c in self.comb:
             for p in cells.outputs(c.type):
@@ -301,8 +289,7 @@ class Emitter:
             for p in spec.rd:
                 if p.clocked:
                     need(p.clk, f"memory {spec.cell.name} read port {p.idx} clock", spec.cell.src)
-            # Memory ports compare their clock with the input level directly: allow
-            # buffers on a memory clock, but not an inverting chain.
+            # Memory clocks may go through buffers, not inverters.
             for p in list(spec.wr) + [q for q in spec.rd if q.clocked]:
                 if p.clk in self.clk_alias:
                     if self.clk_alias[p.clk][1]:
@@ -312,7 +299,7 @@ class Emitter:
                         p.clk = self.clk_alias[p.clk][0]
         trig_set = set(trig_bits)
 
-        # Inputs. A port carrying event bits becomes State levels, one per bit.
+        # Inputs: event ports become one State level per bit.
         for port in mod.ports.values():
             if port.direction != "input":
                 continue
@@ -338,9 +325,8 @@ class Emitter:
             bits = [self.clk_alias[b][0] if b in self.clk_alias else b for b in bits]
             return {self.trig[b].ident for b in bits if b in self.trig}
 
-        # Flip-flops become State fields. A simlib flop's state is its output Q; a
-        # Liberty flop keeps an internal state (IQ), and each output pin is a
-        # function of it (`state_outputs`), emitted as a derived wire.
+        # Flops: a simlib flop stores Q; a Liberty flop stores IQ and derives
+        # its output pins from it (`state_outputs`).
         for k, f in enumerate(self.flops, 1):
             fi = cells.info(f.type)
             st = fi["state_ports"][0]
@@ -362,14 +348,13 @@ class Emitter:
             edge = fi["edge_ports"]
             evs = ev_of([b for p in edge for b in f.conn(p)])
             self.changers[id(w)] = evs
-            # the clock is the first edge port (Yosys cells: CLK; Liberty: gen_liberty.py puts
-            # the clocked_on pin first, then clear and preset)
+            # first edge port is the clock (gen_liberty.py orders clocked_on first)
             self.clock_changers[id(w)] = ev_of(list(f.conn(edge[0])))
             roots = [f.conn(p) for p in cells.inputs(f.type) if p not in edge]
             self.elements.append(Element("flop", w.ident, f, roots, evs))
 
-        # Memories: one Hw.Mem field; clocked read ports hold their data in State;
-        # combinational read ports are wires (synthetic cells).
+        # Memories: one Hw.Mem field. Clocked read ports live in State, async
+        # ones are wires.
         for spec in self.mems:
             mw = self._state(spec.memid, spec.width, f"Hw.Mem {spec.size} {spec.width}")
             self.mem_word[spec.cell.name] = mw
@@ -385,7 +370,7 @@ class Emitter:
                     self._bind(port.data, w, f"memory {spec.cell.name} read port {port.idx}")
                     self.changers[id(w)] = ev_of([port.clk])
                     self.clock_changers[id(w)] = self.changers[id(w)]
-                    # a transparent or collision-x read also reads those write ports' signals
+                    # transparent / collision-x reads also read those write ports
                     extra = [b for j, wp in enumerate(spec.wr) if port.transparent[j] or port.collision_x[j]
                              for b in (wp.addr, wp.data, wp.en)]
                     self.elements.append(Element("rd", w.ident, spec.cell, [port.addr, port.en] + extra,
@@ -403,7 +388,7 @@ class Emitter:
                     self.memrd_cells[syn.name] = (spec, port)
                     self.comb.append(syn)
 
-        # Combinational cells become let-bound wires, one per output port.
+        # Combinational cells: one wire per output port.
         self._used = set(RESERVED)
         counters: dict[str, int] = {}
         for c in self.comb:
@@ -437,8 +422,8 @@ class Emitter:
         if self.errors:
             raise EngineError(self._report())
 
-        # Per event: races (a firing element reading the input that toggles) and
-        # clock-domain crossings (reads of state another event can change).
+        # Per event: races (an element reading the input that toggles) and
+        # crossings (reads of state another event can change).
         try:
             for el in self.elements:
                 for ev in sorted(el.events):
@@ -450,7 +435,7 @@ class Emitter:
                         self._fail(f"{self._what(el)} reads input {lvl.ident} in its data, enable or address "
                                    f"logic and is clocked by it: Verilog leaves this race open{where(el.cell.src)}")
                     el.crossing[ev] = {w for w in reads if self.changers.get(w, set()) - {ev}}
-                    # deterministic field order: shadows follow the order of their sources
+                    # shadows follow their sources' order
                     order = {id(sw): k for k, sw in enumerate(self.state_words)}
                     for w in sorted(el.crossing[ev], key=lambda wid: order.get(wid, 1 << 30)):
                         if (w, ev) not in self.shadows:
@@ -494,10 +479,10 @@ class Emitter:
         return out
 
     def _cell_reads(self, c: Cell) -> frozenset[int]:
-        """Ids of the State words a combinational cell depends on, transitively."""
+        """State word ids a combinational cell reads, transitively."""
         if c.name in self._reads:
             return self._reads[c.name]
-        self._reads[c.name] = frozenset()  # loops are reported by _cone
+        self._reads[c.name] = frozenset()  # _cone reports loops
         acc: set[int] = set()
         if c.name in self.memrd_cells:
             acc.add(id(self.mem_word[self.memrd_cells[c.name][0].cell.name]))
@@ -515,7 +500,7 @@ class Emitter:
         return self._reads[c.name]
 
     def _reads_of(self, roots: list[list[Bit]]) -> set[int]:
-        self._cone(roots)  # raises on combinational loops
+        self._cone(roots)  # raises on loops
         acc: set[int] = set()
         for bits in roots:
             for b in bits:
@@ -528,7 +513,7 @@ class Emitter:
         return acc
 
     def _cone(self, roots: list[list[Bit]]) -> list[Cell]:
-        """Combinational cells needed for the given bit lists, in dependency order."""
+        """Combinational cells needed for these bits, in dependency order."""
         order: list[Cell] = []
         state: dict[str, int] = {}
 
@@ -553,16 +538,15 @@ class Emitter:
     # ------------------------------------------------------------ expressions
 
     def _xctx(self, key: str, base: str) -> None:
-        """Name the place whose `x` constants the next sig() calls translate (one free
-        Input field per run of `x` bits, keyed by place and position)."""
+        """Set the place used to name free inputs for `x` bits in later sig() calls."""
         self._xkey, self._xbase, self._xcount = key, base, 0
 
     def sig(self, bits: list[Bit], override: dict[Bit, str] | None = None, subst: bool = True) -> str:
-        """Lean expression for a list of bits (LSB first).
+        """Lean expression for bits, LSB first.
 
-        Constant 0/1 bits become literals; each run of `x` bits becomes a free input;
-        `z` is refused. `override` replaces single bits (an event input's level after
-        the toggle); `subst` applies the crossing captures of the element being emitted.
+        0/1 become literals, each run of x becomes a free input, z is refused.
+        `override` swaps single bits (an event input after its toggle); `subst`
+        applies the current element's crossing captures.
         """
         if not bits:
             raise NetlistError("zero-width signal")
@@ -613,8 +597,7 @@ class Emitter:
         return " ++ ".join(f"({p})" for p in reversed(pieces))
 
     def oracle(self, cell: Cell, width: int) -> str:
-        """A fresh, unconstrained Input field standing for the `x` result of `cell`
-        (one per cell, shared by every use)."""
+        """Free input for the `x` result of `cell`, one per cell."""
         return self.oracle_named(cell.name, "x_" + self.wire_word[cell.name].ident, width)
 
     def oracle_named(self, key: str, base: str, width: int) -> str:
@@ -625,8 +608,7 @@ class Emitter:
         return self.oracles[key].ref
 
     def mask(self, key: str, base: str, width: int, ltype: str = "", meta: dict | None = None) -> str:
-        """Free Input field choosing, per source bit, old or new value, for one capturing
-        state bit (`meta`: event, reading bit, source)."""
+        """Free mask input choosing old or new per source bit, for one capturing bit."""
         if key not in self.masks:
             w = Word("input", self._unique(lean_ident(base), self._input_fields), width, ltype)
             self.masks[key] = w
@@ -645,8 +627,8 @@ class Emitter:
 
     def _emit_cell(self, c: Cell, names: dict[str, str], tname: str | None,
                    cap: tuple[str, str] | None = None) -> list[str]:
-        """Lines for one combinational cell, its outputs bound to `names`.
-        `cap` = (shadow memory field, mask) turns a memory read into a crossing read."""
+        """Lines for one combinational cell. `cap` = (shadow field, mask) makes a
+        memory read a crossing read."""
         lines = []
         w0 = self.wire_word[c.name]
         self._xctx(c.name, w0.ident)
@@ -699,8 +681,7 @@ class Emitter:
         """`def on_<ev>`: the state after input `ev` toggles."""
         new_lvl = f"(~~~s.{lvl.ident})"
         over = {b: new_lvl for b, w in self.trig.items() if w is lvl}
-        # Clock-tree nets: the level of their input before and after this toggle,
-        # negated when the chain inverts (only the toggled input changes).
+        # Clock-tree nets: input level before/after the toggle, inverted if needed.
         old_over: dict[Bit, str] = {}
         new_over: dict[Bit, str] = dict(over)
         for b, (ib, inv) in self.clk_alias.items():
@@ -713,7 +694,7 @@ class Emitter:
         els = [el for el in self.elements if ev in el.events]
         tainted = set().union(*[el.crossing[ev] for el in els]) if els else set()
         lines = self._shared_lets([r for el in els for r in el.roots], tainted)
-        nexts: dict[int, str] = {}  # id(state word) -> name of its value after the event
+        nexts: dict[int, str] = {}  # id(state word) -> name after the event
         mem_cur: dict[str, str] = {}  # memory cell -> current contents name
         fire: dict[bool, str] = {}
 
@@ -726,7 +707,7 @@ class Emitter:
             return fire[pol]
 
         def bits_of(field: str, width: int, word: int | None = None) -> list[tuple[str, dict]]:
-            """(tag, meta) for each physical bit of a state field (or of one memory word)."""
+            """(tag, meta) per physical bit of a field or memory word."""
             out = []
             for j in range(width):
                 if word is not None:
@@ -738,8 +719,8 @@ class Emitter:
 
         def per_bit(el: Element, bits: list[tuple[str, dict]], compute, width: int, ltype: str,
                     name: str, note: str) -> None:
-            """Evaluate `compute()` once per capturing bit, each with its own crossing
-            captures, keep that bit, and assemble the next value (per-bit crossing rule)."""
+            """Run `compute()` once per capturing bit with that bit's captures and
+            assemble the result (per-bit crossing rule)."""
             parts = []
             for tag, meta in bits:
                 lines.extend(self._crossing_prelude(el, ev, tag, meta))
@@ -783,7 +764,7 @@ class Emitter:
                 lines.append(f"  let {name} : BitVec {w.width} := {expr}")
             nexts[id(w)] = name
 
-        # Memories: write ports of this event, in index order, then same-edge collisions.
+        # Memories: this event's write ports in index order, then collisions.
         for spec in self.mems:
             wels = [el for el in els if el.kind == "wr" and el.spec is spec]
             if not wels:
@@ -796,10 +777,8 @@ class Emitter:
                 nshare = [0]
 
                 def share(cur: str) -> tuple[str, str]:
-                    # Each port reads `cur` twice (write branch, hold branch). Writing it out
-                    # twice doubles the text per port (2^ports), so a compound `cur` is bound
-                    # once with `let`. A plain name is used as is, so a one-port memory's
-                    # text does not change.
+                    # Bind a compound `cur` with `let`; each port reads it twice, so
+                    # inlining doubles the text per port.
                     if re.fullmatch(r"[A-Za-z_][A-Za-z_0-9.]*", cur):
                         return "", cur
                     v = f"{mw.ident}_m{nshare[0]}"
@@ -827,7 +806,7 @@ class Emitter:
                         cur = (f"({pre}if {fire_name(p.pol)} then Hw.Mem.collide {c} ({pa}) {ppf} ({qa}) {qpf} "
                                f"({pen}) ({qen}) {x} else {c})")
                 for k_, v_ in local.items():
-                    wp_sig[(spec.cell.name, k_)] = v_  # the last (word-level) call wins
+                    wp_sig[(spec.cell.name, k_)] = v_  # last (word-level) call wins
                 return cur
 
             name = self._unique(f"{mw.ident}_next", self._used)
@@ -841,14 +820,14 @@ class Emitter:
                         f"$mem_v2 {spec.memid} write ports, per memory bit{src}")
                 self._subst = {}
                 self._xctx(f"{spec.cell.name}#wsig", mw.ident)
-                chain()  # word-level port signals, for transparent reads
+                chain()  # word-level signals for transparent reads
             else:
                 expr = chain()
                 lines.append(f"  -- $mem_v2 {spec.memid} write ports{src}")
                 lines.append(f"  let {name} : {mw.lean_type} := {expr}")
             nexts[id(mw)] = name
 
-        # Clocked read ports read the memory before this event's writes.
+        # Clocked read ports see the memory before this event's writes.
         for el in els:
             if el.kind != "rd":
                 continue
@@ -895,8 +874,8 @@ class Emitter:
 
         nexts[id(lvl)] = new_lvl
         rec: list[tuple[str, str]] = [(self._word_by_id(w).ident, v) for w, v in nexts.items()]
-        # Crossing shadows: settled for this event; tracked when another reader's source
-        # changes (`trackClk` at the source's clock edge, `track` at an asynchronous control).
+        # Shadows: settled on this event; tracked (trackClk / track) when a
+        # source changes on another event.
         for (wid, reader), sh in self.shadows.items():
             src = self._word_by_id(wid)
             if reader == ev:
@@ -920,9 +899,8 @@ class Emitter:
 
     def _split_defs(self, base: str, lines: list[str], results: list[tuple[str, str, str]],
                     what: str) -> tuple[list[str], dict[str, str | None]]:
-        """One definition per result field, holding only the `let`s its value depends on
-        (its cone), in their original order with their comments. A value that needs no
-        `let` stays inline (None). Proofs then unfold one field at a time."""
+        """One definition per result field with only the `let`s in its cone,
+        so proofs can unfold one field at a time. None if no `let` is needed."""
         lets: list[tuple[str, list[str], str]] = []
         pending: list[str] = []
         for ln in lines:
@@ -963,9 +941,8 @@ class Emitter:
         return lvl.ident
 
     def _crossing_prelude(self, el: Element, ev: str, tag: str, meta: dict) -> list[str]:
-        """Captures for ONE capturing state bit (`tag`): each crossing source is seen old
-        or new per source bit through this bit's own mask (memories: a mask over the
-        whole memory), and the logic between the sources and `el` gets private copies."""
+        """Captures for one capturing bit: each source is seen old or new per
+        bit through this bit's mask, with private copies of the logic in between."""
         self._subst = {}
         xs = el.crossing.get(ev, set())
         if not xs:
@@ -1000,8 +977,7 @@ class Emitter:
     def _structure(self, name: str, fields: list[Word], doc: str) -> list[str]:
         lines = [f"/-- {doc} -/", f"structure {name} where"]
         lines += [f"  {f.ident} : {f.lean_type}" for f in fields]
-        # No DecidableEq: proofs use `=`, and deriving it for structures with
-        # hundreds of fields (the AXI crossbar's Input has 652) times out.
+        # No DecidableEq: deriving it times out on huge structures (crossbar Input: 652 fields).
         lines.append("  deriving Repr, Inhabited")
         return lines + [""]
 
@@ -1046,7 +1022,7 @@ class Emitter:
             kinds = ", ".join(f"{t} ×{n}" for t, n in sorted(self.dropped.items()))
             L.append(f"  Dropped (no output ports, so no effect on any signal): {kinds}.")
         L += ["-/", "import Hw.Cells"]
-        # Standard-cell libraries record their Lean module (gen_liberty.py); simlib cells live in Hw.Cells.
+        # Liberty libraries name their Lean module; simlib cells are in Hw.Cells.
         libs = sorted({cells.info(c.type).get("module") or ".".join(cells.info(c.type)["lean"].split(".")[:2])
                        for c in self.comb + self.flops
                        if c.name not in self.memrd_cells and c.name not in self.stateout} - {"Hw.Cells"})
@@ -1101,11 +1077,11 @@ class Emitter:
         return "\n".join(L)
 
     def manifest(self) -> dict:
-        """How the model's names relate to the netlist's ports (for test benches)."""
+        """Port-to-field map, for test benches."""
         kind = {id(w): "x" for w in self.oracles.values()} | {id(w): "mask" for w in self.masks.values()}
         mmeta = {id(w): self.mask_meta.get(k, {}) for k, w in self.masks.items()}
         shadow = {id(w): {"source": self._word_by_id(wid).ident, "event": ev} for (wid, ev), w in self.shadows.items()}
-        cell_of = {id(w): name for name, w in self.reg_word.items()}  # register field -> its flop instance
+        cell_of = {id(w): name for name, w in self.reg_word.items()}  # field -> flop instance
         return {
             "module": self.mod.name,
             "namespace": self.namespace,
@@ -1116,7 +1092,7 @@ class Emitter:
             "outputs": [{"field": w.ident, "port": port, "width": w.width,
                          **({"def": self.out_defs[w.ident]} if w.ident in self.out_defs else {})}
                         for w, _, port in self.outputs],
-            "nexts": self.nx_defs,  # event -> field -> definition of its value after that event
+            "nexts": self.nx_defs,
             "state": [{"field": w.ident, "type": w.lean_type, **({"shadow": shadow[id(w)]} if id(w) in shadow else {}),
                        **({"cell": cell_of[id(w)]} if id(w) in cell_of else {})}
                       for w in self.state_words],
@@ -1125,8 +1101,8 @@ class Emitter:
 
 def compile_netlist(mod: Module, namespace: str | None = None, source: str | Path = "",
                     manifest: dict | None = None) -> str:
-    """Netlist module in, Lean source text out. Raises EngineError on any problem.
-    If `manifest` is a dict, it is filled with the port-to-field mapping."""
+    """Module in, Lean source out; raises EngineError on any problem.
+    Fills `manifest` with the port-to-field map if it is a dict."""
     em = Emitter(mod, namespace, str(source))
     text = em.emit()
     if manifest is not None:

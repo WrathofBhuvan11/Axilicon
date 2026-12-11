@@ -1,24 +1,14 @@
 import Hw.Cells
 
 /-!
-# `Hw.BV4`: four-valued bit vectors (0, 1, X, Z) and Yosys cells over them
+# `Hw.BV4`: four-valued bit vectors and Yosys cells over them
 
-The hardware model (`Hw.Cells`, `BitVec`) is two-valued: an undefined bit is a
-free 0-or-1 input. Verilog *simulation* has two more values, X (unknown) and Z
-(high impedance). This file is the second, simulation-level view:
-
-* `BV4 n` stores a vector as two `BitVec`s, the encoding Verilog simulators use
-  (VPI aval/bval): bit `i` is 0 = (0,0), 1 = (1,0), Z = (0,1), X = (1,1) in
-  (`val`, `unk`). Being two `BitVec`s, it keeps `bv_decide`.
-* `BitVec` is the X/Z-free special case: `↑b` (coercion) embeds it,
-  `BV4.Known` is the subtype with no X/Z, and `toBitVec?` comes back down,
-  returning `none` when an X or Z is present (no value is ever picked).
-* `Refines b v`: the 0/1 vector `b` is one of the vectors `v` may stand for
-  (equal on every known bit). It links the two models.
-* `Hw.Cells4.<cell>`: the cell's simlib definition evaluated with Verilog's
-  four-valued operators, same arguments as `Hw.Cells.<cell>` (no `X_UNDEF`:
-  here X is a value). Includes `$eqx $nex $bweqx $tribuf`, which the
-  two-valued model refuses.
+A simulation-level view next to the two-valued model. `BV4 n` is two `BitVec`s in
+the VPI aval/bval encoding (0 = (0,0), 1 = (1,0), Z = (0,1), X = (1,1)), so
+`bv_decide` still works. `↑b` embeds a `BitVec`, `toBitVec?` comes back only when no
+bit is X or Z, and `Refines b v` says `b` agrees with `v` on every known bit.
+`Hw.Cells4.<cell>` evaluates simlib with four-valued operators, including
+`$eqx $nex $bweqx $tribuf`.
 -/
 
 set_option linter.unusedVariables false
@@ -55,13 +45,11 @@ def zeros (v : BV4 n) : BitVec n := ~~~v.val &&& ~~~v.unk
 /-- The vector with the given known-1 and known-0 bits; every other bit is X. -/
 def mk01 (o z : BitVec n) : BV4 n := ⟨o ||| ~~~(o ||| z), ~~~(o ||| z)⟩
 
-/-- Extend (sign or zero) or truncate, as for a Verilog operand: X and Z are
-copied by sign extension, new zero-extended bits are known 0. -/
+/-- Extend or truncate; sign extension copies X and Z, zero extension adds 0s. -/
 def ext (signed : Bool) (w : Nat) (v : BV4 n) : BV4 w :=
   ⟨Hw.Cells.ext signed w v.val, Hw.Cells.ext signed w v.unk⟩
 
-/-- Verilog `c ? b : a` with `c` X or Z: per bit, the common value where `a` and `b`
-are identical (0 with 0, 1 with 1, Z with Z), else X. -/
+/-- `c ? b : a` with `c` X or Z: per bit, the common value of `a` and `b`, else X. -/
 def combine (a b : BV4 n) : BV4 n :=
   let same := ~~~((a.val ^^^ b.val) ||| (a.unk ^^^ b.unk))
   ⟨(a.val &&& same) ||| ~~~same, (a.unk &&& same) ||| ~~~same⟩
@@ -311,7 +299,7 @@ def tribuf (WIDTH : Nat) (A : BV4 WIDTH) (EN : BV4 1) : BV4 WIDTH :=
 
 end Cells4
 
-/-! ## The two models agree on 0/1 inputs (the child behaves like the parent) -/
+/-! ## Two-valued and four-valued cells agree on 0/1 inputs -/
 
 theorem BV4.coe_refines (b : BitVec n) : BV4.Refines b ↑b := by
   ext k hk; simp [BV4.ofBitVec]

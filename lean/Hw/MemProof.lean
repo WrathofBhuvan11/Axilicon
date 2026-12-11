@@ -3,24 +3,19 @@ import Hw.Cdc
 import Std.Tactic.BVDecide
 
 /-!
-# `Hw.MemProof`: rewriting memory operations for `bv_decide` (proof support only)
+# `Hw.MemProof`: memory operations as bit-vector terms for `bv_decide`
 
-`bv_decide` sees bit vectors, not vectors of words. These lemmas let a proof turn the
-memory operations of generated models into plain bit-vector terms over the words:
+* `Mem.getElem_toNat`: a read at a symbolic address becomes a choice over words.
+* `toNat_eq_lit`: `a.toNat = k` becomes `a = k`.
+* `Mem.getElem_eq_at`, `Mem.getElem_fin_eq_at`: word accesses become `Mem.at m i`,
+  so the same index always gives the same term.
 
-* `Mem.getElem_toNat`: a read at a symbolic address `m[a.toNat]` becomes an explicit
-  choice over the words (`Mem.muxFrom`);
-* `toNat_eq_lit`: `a.toNat = k` becomes the bit-vector equation `a = k`;
-* `Mem.getElem_eq_at`, `Mem.getElem_fin_eq_at`: every word access becomes `Mem.at m i`,
-  which carries no bound proof, so equal indices give identical terms (`bv_decide`
-  would otherwise treat `m[2]` with two different proofs as two unknowns).
-
-Nothing here adds to any model; every statement is a theorem about `Hw.Mem`.
+All of these are theorems about `Hw.Mem`; no model changes.
 -/
 
 namespace Hw
 
-/-- Word `a` of a memory as an explicit choice over the words: index `i` downwards. -/
+/-- Word `a` as an explicit choice over the words. -/
 def Mem.muxFrom (m : Vector (BitVec w) n) (a : BitVec k) : (i : Nat) → i < n → BitVec w
   | 0, _ => m[0]
   | i + 1, h => if a.toNat = i + 1 then m[i + 1] else Mem.muxFrom m a i (by omega)
@@ -58,8 +53,7 @@ theorem Mem.at_ite {c : Prop} [Decidable c] (a b : Vector (BitVec w) n) (k : Nat
     Mem.at (if c then a else b) k = if c then Mem.at a k else Mem.at b k := by
   split <;> rfl
 
-/-- A word of a literal memory `#v[w0, w1, …]` (models with per-bit crossings build the
-next memory this way). -/
+/-- A word of a literal memory `#v[w0, w1, …]`. -/
 theorem Mem.at_mk (l : List (BitVec w)) (h : (Array.mk l).size = n) (k : Nat) :
     Mem.at (Vector.mk (Array.mk l) h) k = l.getD k 0 := by
   have hs : l.length = n := by simpa using h

@@ -1,52 +1,33 @@
 /-!
-# `Hw.Cells`: Yosys's internal cell library, in Lean
+# `Hw.Cells`: Yosys's internal cells in Lean
 
-One definition per cell of Yosys's simulation library `techlibs/common/simlib.v`
-(combinational cells, then flip-flops and latches), transcribed from the copy
-installed with Yosys 0.33 (`/usr/share/yosys/simlib.v`, SHA-256
-`ff9ce5f8…d8707b9178`). Each definition cites the simlib line it copies.
-Storage cells have extra conventions, given in their section below.
+One definition per cell of `simlib.v` from Yosys 0.33 (SHA-256 `ff9ce5f8…d8707b9178`),
+each citing the simlib line it copies.
 
-Conventions, so that generated code is a purely mechanical call:
+* Arguments: parameters in simlib order, then input ports in port order. Widths are
+  explicit, so Lean checks every connection width. `*_SIGNED` is `Bool`, the rest `Nat`.
+* Several outputs come back as a tuple in port order.
+* Where simlib gives `x` for 0/1 inputs (divide by zero, out-of-range select, `$pmux`
+  with several select bits, `0 ** negative`), the cell takes a free `X_UNDEF` argument.
+* `+ - * & | ^ ~` extend operands straight to `Y_WIDTH`, which gives the same low bits.
+  Division, modulo and right shifts are computed at full width, then truncated.
 
-* **Arguments** are the cell's parameters in simlib's declaration order, then its
-  input ports in simlib's port order. Widths are explicit, so Lean checks that
-  every connection has the width the cell's parameters say.
-* `*_SIGNED` parameters are `Bool`; other parameters are `Nat`.
-* A cell with one output returns it; a cell with several returns them as a tuple
-  in simlib's port order.
-* **`x`.** The model is two-valued: `x` means "some 0 or 1, unknown". Where
-  simlib produces `x` for 0/1 inputs (division by zero, out-of-range part
-  select, `$pmux` with several select bits set, `0 ** negative`), the cell takes
-  one more argument `X_UNDEF`: a free value supplied by the generated model as
-  an unconstrained input. No value is ever chosen here.
-* **Verilog expression sizing.** `assign Y = A op B` evaluates `op` at the
-  largest width involved and then truncates to `Y_WIDTH`. For `+ - * & | ^ ~`
-  truncating first gives the same low bits, so operands are extended straight to
-  `Y_WIDTH`. Division, modulo and right shifts do not commute with truncation,
-  so they are computed at the full width first.
-
-Cells simlib defines with 4-valued `x` semantics (`$eqx $nex $bweqx`),
-tri-state (`$tribuf`), and cells the fixed elaboration flow never produces are
-not here; the engine refuses them. See `CELLS.md` for the full classification.
+`$eqx $nex $bweqx $tribuf` and cells our elaboration never emits are refused; see
+`CELLS.md`.
 -/
 
--- Every cell keeps all of simlib's parameters, even ones a cell ignores
--- (e.g. `B_SIGNED` on shifts, `A_SIGNED` on reductions), so that arguments match
--- simlib's interface exactly. Hence no unused-variable warnings here.
+-- Cells keep every simlib parameter, used or not, to match its interface.
 set_option linter.unusedVariables false
 
 namespace Hw.Cells
 
 /-! ## Helpers -/
 
-/-- Extend (sign or zero) or truncate `a` to `w` bits, as Verilog does for an
-operand of a context-determined expression. -/
+/-- Extend (sign or zero) or truncate `a` to `w` bits, as Verilog does for an operand. -/
 @[inline] def ext (signed : Bool) (w : Nat) (a : BitVec n) : BitVec w :=
   if signed then a.signExtend w else a.setWidth w
 
-/-- A 1-bit Verilog result (comparison, reduction, logic op) assigned to a wider
-`Y`: zero-extended. -/
+/-- A 1-bit result assigned to a wider `Y`: zero-extended. -/
 @[inline] def bool (Y_WIDTH : Nat) (b : Bool) : BitVec Y_WIDTH :=
   (BitVec.ofBool b).setWidth Y_WIDTH
 
@@ -54,7 +35,7 @@ operand of a context-determined expression. -/
 def parity (a : BitVec n) : Bool :=
   (List.range n).foldl (fun acc i => acc ^^ a.getLsbD i) false
 
-/-- `a ^ e` modulo `2^w`, by squaring over the bits of `e` (exact for any `e`). -/
+/-- `a ^ e` modulo `2^w`, by repeated squaring. -/
 def powBits (a : BitVec w) (e : BitVec m) : BitVec w :=
   ((List.range m).foldl
     (fun (acc : BitVec w × BitVec w) i =>
@@ -125,9 +106,7 @@ def reduce_bool (A_SIGNED : Bool) (A_WIDTH Y_WIDTH : Nat) (A : BitVec A_WIDTH) :
 
 /-! ## Shifts (simlib 374–523)
 
-The shift amount `B` is always unsigned in Verilog (`B_SIGNED` has no effect on
-`<< >> <<< >>>`). `A` is extended (sign-extended if `A_SIGNED`) to
-`max A_WIDTH Y_WIDTH` before shifting, then the result is truncated. -/
+`B` is unsigned. `A` is extended to `max A_WIDTH Y_WIDTH`, shifted, then truncated. -/
 
 /-- simlib 374 `$shl`: `Y = A << B`. -/
 def shl (A_SIGNED B_SIGNED : Bool) (A_WIDTH B_WIDTH Y_WIDTH : Nat)
@@ -156,8 +135,7 @@ def shift (A_SIGNED B_SIGNED : Bool) (A_WIDTH B_WIDTH Y_WIDTH : Nat)
   let a := ext A_SIGNED (max A_WIDTH Y_WIDTH) A
   (if B_SIGNED && B.msb then a <<< (-B) else a >>> B).setWidth Y_WIDTH
 
-/-- simlib 502 `$shiftx`: `Y = A[B +: Y_WIDTH]` (`$signed(B)` if `B_SIGNED`).
-Result bits whose index falls outside `A` are `x`: they take `X_UNDEF`'s bits. -/
+/-- simlib 502 `$shiftx`: `Y = A[B +: Y_WIDTH]`; bits outside `A` take `X_UNDEF`. -/
 def shiftx (A_SIGNED B_SIGNED : Bool) (A_WIDTH B_WIDTH Y_WIDTH : Nat)
     (A : BitVec A_WIDTH) (B : BitVec B_WIDTH) (X_UNDEF : BitVec Y_WIDTH) : BitVec Y_WIDTH :=
   let w := max A_WIDTH Y_WIDTH
@@ -170,8 +148,7 @@ def shiftx (A_SIGNED B_SIGNED : Bool) (A_WIDTH B_WIDTH Y_WIDTH : Nat)
 
 /-! ## Arithmetic building blocks (simlib 527–638) -/
 
-/-- simlib 527 `$fa`: full adder per bit. Returns `(X, Y)`: carry, sum.
-(`^ (Y ^ Y)` in simlib only propagates `x`; it is 0 for 0/1 values.) -/
+/-- simlib 527 `$fa`: full adder per bit, returns `(X, Y)` = (carry, sum). -/
 def fa (WIDTH : Nat) (A B C : BitVec WIDTH) : BitVec WIDTH × BitVec WIDTH :=
   let t1 := A ^^^ B
   ((A &&& B) ||| (C &&& t1), t1 ^^^ C)
@@ -184,11 +161,9 @@ def lcu (WIDTH : Nat) (P G : BitVec WIDTH) (CI : BitVec 1) : BitVec WIDTH :=
       (if c then acc.1 ||| BitVec.twoPow WIDTH i else acc.1, c))
     (0#WIDTH, CI.getLsbD 0)).1
 
-/-- simlib 589 `$alu`. Returns `(X, Y, CO)`: `X = AA ^ BB`, `Y = AA + BB + CI`,
-`CO[i]` the carry out of bit `i`, where `AA`, `BB` are `A`, `B` extended to
-`Y_WIDTH` (signed if both are) and `BB` is inverted when `BI`. The carry
-vector is read off a `Y_WIDTH+1`-bit sum: the carry into bit `i` is
-`sum ^ AA ^ BB` at bit `i`, so the carry out of bit `i` is that at bit `i+1`. -/
+/-- simlib 589 `$alu`: returns `(X, Y, CO)` with `X = AA ^ BB`, `Y = AA + BB + CI`,
+`AA`, `BB` extended to `Y_WIDTH` and `BB` inverted when `BI`. Carries come from a
+`Y_WIDTH+1`-bit sum: carry out of bit `i` is `(sum ^ AA ^ BB)[i+1]`. -/
 def alu (A_SIGNED B_SIGNED : Bool) (A_WIDTH B_WIDTH Y_WIDTH : Nat)
     (A : BitVec A_WIDTH) (B : BitVec B_WIDTH) (CI BI : BitVec 1) :
     BitVec Y_WIDTH × BitVec Y_WIDTH × BitVec Y_WIDTH :=
@@ -203,7 +178,7 @@ def alu (A_SIGNED B_SIGNED : Bool) (A_WIDTH B_WIDTH Y_WIDTH : Nat)
 
 /-! ## Comparisons (simlib 642–830): at `max A_WIDTH B_WIDTH`, 1-bit result -/
 
-/-- Operands of a comparison, extended to the wider width (signed if both are). -/
+/-- Comparison operands, extended to the wider width. -/
 @[inline] def cmpArgs (s : Bool) (A : BitVec A_WIDTH) (B : BitVec B_WIDTH) :
     BitVec (max A_WIDTH B_WIDTH) × BitVec (max A_WIDTH B_WIDTH) :=
   (ext s _ A, ext s _ B)
@@ -287,9 +262,8 @@ def mod (A_SIGNED B_SIGNED : Bool) (A_WIDTH B_WIDTH Y_WIDTH : Nat)
   let b := ext s (divWidth A_WIDTH B_WIDTH Y_WIDTH) B
   if B == 0#B_WIDTH then X_UNDEF else (if s then a.srem b else a % b).setWidth Y_WIDTH
 
-/-- simlib 1076 `$divfloor`: division rounded toward −∞, transcribed literally
-(signed case: buffers of `WIDTH+1` bits, `N_buf` adjusted when the signs
-differ). Unsigned: `A / B`. `x` when `B = 0`. -/
+/-- simlib 1076 `$divfloor`: division rounded toward −∞, copied literally from
+simlib's signed case. `x` when `B = 0`. -/
 def divfloor (A_SIGNED B_SIGNED : Bool) (A_WIDTH B_WIDTH Y_WIDTH : Nat)
     (A : BitVec A_WIDTH) (B : BitVec B_WIDTH) (X_UNDEF : BitVec Y_WIDTH) : BitVec Y_WIDTH :=
   if B == 0#B_WIDTH then X_UNDEF
@@ -304,9 +278,8 @@ def divfloor (A_SIGNED B_SIGNED : Bool) (A_WIDTH B_WIDTH Y_WIDTH : Nat)
     let w := divWidth A_WIDTH B_WIDTH Y_WIDTH
     (A.setWidth w / B.setWidth w).setWidth Y_WIDTH
 
-/-- simlib 1115 `$modfloor`: remainder of floored division, transcribed
-literally (signed case: truncating remainder at `max B_WIDTH Y_WIDTH` bits, plus
-`B` when the signs differ and it is nonzero). Unsigned: `A % B`. `x` when `B = 0`. -/
+/-- simlib 1115 `$modfloor`: remainder of floored division, copied literally from
+simlib's signed case. `x` when `B = 0`. -/
 def modfloor (A_SIGNED B_SIGNED : Bool) (A_WIDTH B_WIDTH Y_WIDTH : Nat)
     (A : BitVec A_WIDTH) (B : BitVec B_WIDTH) (X_UNDEF : BitVec Y_WIDTH) : BitVec Y_WIDTH :=
   if B == 0#B_WIDTH then X_UNDEF
@@ -320,11 +293,9 @@ def modfloor (A_SIGNED B_SIGNED : Bool) (A_WIDTH B_WIDTH Y_WIDTH : Nat)
     let w := divWidth A_WIDTH B_WIDTH Y_WIDTH
     (A.setWidth w % B.setWidth w).setWidth Y_WIDTH
 
-/-- simlib 1148 `$pow`: `Y = A ** B`, only for equal signedness (`h`); the
-mixed cases are refused because their Verilog typing has not been checked.
-Evaluated at `max A_WIDTH Y_WIDTH` (`B` is self-determined). Signed with
-negative `B`: `A = 1` gives 1, `A = -1` gives ±1 by the parity of `B`,
-`A = 0` gives `x`, any other `A` gives 0. -/
+/-- simlib 1148 `$pow`: `Y = A ** B` for equal signedness only (`h`). Evaluated at
+`max A_WIDTH Y_WIDTH`. Negative `B`: `A = 1` gives 1, `A = -1` gives ±1 by parity,
+`A = 0` gives `x`, anything else 0. -/
 def pow (A_SIGNED B_SIGNED : Bool) (A_WIDTH B_WIDTH Y_WIDTH : Nat)
     (A : BitVec A_WIDTH) (B : BitVec B_WIDTH) (X_UNDEF : BitVec Y_WIDTH)
     (_h : A_SIGNED = B_SIGNED) : BitVec Y_WIDTH :=
@@ -374,9 +345,8 @@ def bmux (WIDTH S_WIDTH : Nat) (A : BitVec (WIDTH <<< S_WIDTH)) (S : BitVec S_WI
     BitVec WIDTH :=
   A.extractLsb' (S.toNat * WIDTH) WIDTH
 
-/-- simlib 1317 `$pmux`: `A` if no bit of `S` is set; slice `i` of `B` if only
-bit `i` is; `x` if more than one is. (With exactly one bit set, `S = 2^i`, so
-`i = log2 S`.) -/
+/-- simlib 1317 `$pmux`: `A` if no select bit is set, slice `log2 S` of `B` if one
+is, `x` if several are. -/
 def pmux (WIDTH S_WIDTH : Nat) (A : BitVec WIDTH) (B : BitVec (WIDTH * S_WIDTH))
     (S : BitVec S_WIDTH) (X_UNDEF : BitVec WIDTH) : BitVec WIDTH :=
   if S == 0#S_WIDTH then A
@@ -392,9 +362,8 @@ def demux (WIDTH S_WIDTH : Nat) (A : BitVec WIDTH) (S : BitVec S_WIDTH) :
 def lut (WIDTH LUT : Nat) (A : BitVec WIDTH) : BitVec 1 :=
   BitVec.ofBool (LUT.testBit A.toNat)
 
-/-- simlib 1387 `$sop`: sum of products. Term `i` matches unless, for some `j`,
-`TABLE[2*WIDTH*i+2*j]` is set and `A[j]` is 1, or `TABLE[2*WIDTH*i+2*j+1]` is
-set and `A[j]` is 0. `Y` is 1 if any of the `DEPTH` terms matches. -/
+/-- simlib 1387 `$sop`: sum of products over `DEPTH` terms, each term a mask
+of required 1s and 0s in `TABLE`. -/
 def sop (WIDTH DEPTH TABLE : Nat) (A : BitVec WIDTH) : BitVec 1 :=
   BitVec.ofBool <| (List.range DEPTH).any fun i => (List.range WIDTH).all fun j =>
     !(TABLE.testBit (2 * WIDTH * i + 2 * j) && A.getLsbD j) &&
@@ -406,32 +375,17 @@ def bwmux (WIDTH : Nat) (A B S : BitVec WIDTH) : BitVec WIDTH :=
 
 /-! ## Formal (simlib 1728) -/
 
-/-- simlib 1728 `$anyseq`: `Y = 'bx` on every evaluation, i.e. a free value. -/
+/-- simlib 1728 `$anyseq`: a free value on every evaluation. -/
 def anyseq (WIDTH : Nat) (X_UNDEF : BitVec WIDTH) : BitVec WIDTH := X_UNDEF
 
 /-! ## Flip-flops and latches (simlib 1823–2218)
 
-simlib writes each storage cell as a Verilog `always` block. An edge-triggered
-block `always @(posedge a, posedge b, ...)` runs when one of the listed signals
-goes from 0 to 1, and then sets `Q` from the values its inputs have at that
-moment. A latch is `always @*`: it runs whenever an input changes.
-
-Each definition below gives the value of `Q` after one event:
-
-* **Arguments:** the parameters in simlib's order, then the input ports in
-  simlib's port order, then the current value of `Q`.
-* **Edge ports.** A port named in the event list of an edge-triggered block
-  (`CLK`, `ARST`, `ALOAD`, and the per-bit `SET`, `CLR` of `$dffsr`) is passed
-  twice: `X_OLD`, its value just before the event, then `X`, its value after.
-  If none of the listed signals rose, the block does not run and `Q` is
-  returned unchanged.
-* **Other inputs** are read at their value after the event, as Verilog does.
-* `*_POLARITY` parameters are `Bool`. `ARST_VALUE` and `SRST_VALUE` are
-  numbers, read as `WIDTH`-bit values.
-
-Latches are transcribed here, but the engine places them only once its event
-model handles combinational feedback. `$ff` (global clock, formal flows only)
-is not here; see `CELLS.md`. -/
+Each definition returns `Q` after one event. Arguments are the parameters, the
+inputs in port order, then the current `Q`. Edge ports (`CLK`, `ARST`, `ALOAD`,
+and the per-bit `SET`, `CLR` of `$dffsr`) come twice, as `X_OLD` then `X`; if none
+of them rose, `Q` is unchanged. Other inputs are read after the event.
+`*_POLARITY` is `Bool`; reset values are `WIDTH`-bit numbers. Latches are here but
+the engine refuses them; `$ff` is not here (see `CELLS.md`). -/
 
 /-- simlib's `wire pos_x = X == X_POLARITY` for a 1-bit port. -/
 @[inline] def active (POLARITY : Bool) (X : BitVec 1) : Bool := X == BitVec.ofBool POLARITY
@@ -440,7 +394,7 @@ is not here; see `CELLS.md`. -/
 @[inline] def rose (POLARITY : Bool) (X_OLD X : BitVec 1) : Bool :=
   !active POLARITY X_OLD && active POLARITY X
 
-/-- simlib's per-bit `pos_x = X_POLARITY ? X : ~X` (the multi-bit `SET`, `CLR`). -/
+/-- Per-bit polarity for the multi-bit `SET`, `CLR`. -/
 @[inline] def activeBits (POLARITY : Bool) (X : BitVec w) : BitVec w :=
   if POLARITY then X else ~~~X
 
@@ -448,8 +402,7 @@ is not here; see `CELLS.md`. -/
 @[inline] def roseBits (POLARITY : Bool) (X_OLD X : BitVec w) : BitVec w :=
   ~~~activeBits POLARITY X_OLD &&& activeBits POLARITY X
 
-/-- simlib 1823 `$sr`: per bit, `always @*`: `CLR` active gives 0, else `SET`
-active gives 1, else `Q` keeps its value. -/
+/-- simlib 1823 `$sr`: per bit, `CLR` gives 0, else `SET` gives 1, else hold. -/
 def sr (WIDTH : Nat) (SET_POLARITY CLR_POLARITY : Bool) (SET CLR : BitVec WIDTH)
     (Q : BitVec WIDTH) : BitVec WIDTH :=
   let pos_set := activeBits SET_POLARITY SET
@@ -466,9 +419,8 @@ def dffe (WIDTH : Nat) (CLK_POLARITY EN_POLARITY : Bool) (CLK_OLD CLK : BitVec 1
     (EN : BitVec 1) (D : BitVec WIDTH) (Q : BitVec WIDTH) : BitVec WIDTH :=
   if rose CLK_POLARITY CLK_OLD CLK then (if active EN_POLARITY EN then D else Q) else Q
 
-/-- simlib 1909 `$dffsr`: per bit `i`,
-`always @(posedge pos_set[i], posedge pos_clr[i], posedge pos_clk)`:
-`CLR` active gives 0, else `SET` active gives 1, else `D`. -/
+/-- simlib 1909 `$dffsr`: per bit, `CLR` gives 0, else `SET` gives 1, else `D` on
+a clock edge. -/
 def dffsr (WIDTH : Nat) (CLK_POLARITY SET_POLARITY CLR_POLARITY : Bool)
     (CLK_OLD CLK : BitVec 1) (SET_OLD SET : BitVec WIDTH) (CLR_OLD CLR : BitVec WIDTH)
     (D : BitVec WIDTH) (Q : BitVec WIDTH) : BitVec WIDTH :=
@@ -479,8 +431,7 @@ def dffsr (WIDTH : Nat) (CLK_POLARITY SET_POLARITY CLR_POLARITY : Bool)
   let body := ~~~pos_clr &&& (pos_set ||| D)
   (runs &&& body) ||| (~~~runs &&& Q)
 
-/-- simlib 1941 `$dffsre`: as `$dffsr`, but the last case is
-`else if (EN == EN_POLARITY) Q[i] <= D[i]` (otherwise the bit keeps its value). -/
+/-- simlib 1941 `$dffsre`: `$dffsr` with `D` loaded only when `EN` is active. -/
 def dffsre (WIDTH : Nat) (CLK_POLARITY SET_POLARITY CLR_POLARITY EN_POLARITY : Bool)
     (CLK_OLD CLK : BitVec 1) (SET_OLD SET : BitVec WIDTH) (CLR_OLD CLR : BitVec WIDTH)
     (EN : BitVec 1) (D : BitVec WIDTH) (Q : BitVec WIDTH) : BitVec WIDTH :=
@@ -491,8 +442,7 @@ def dffsre (WIDTH : Nat) (CLK_POLARITY SET_POLARITY CLR_POLARITY EN_POLARITY : B
   let body := ~~~pos_clr &&& (pos_set ||| (if active EN_POLARITY EN then D else Q))
   (runs &&& body) ||| (~~~runs &&& Q)
 
-/-- simlib 1975 `$adff`: `always @(posedge pos_clk, posedge pos_arst)`:
-`ARST` active gives `ARST_VALUE`, else `D`. -/
+/-- simlib 1975 `$adff`: `ARST` gives `ARST_VALUE`, else `D` on a clock edge. -/
 def adff (WIDTH : Nat) (CLK_POLARITY ARST_POLARITY : Bool) (ARST_VALUE : Nat)
     (CLK_OLD CLK : BitVec 1) (ARST_OLD ARST : BitVec 1) (D : BitVec WIDTH)
     (Q : BitVec WIDTH) : BitVec WIDTH :=
@@ -500,8 +450,7 @@ def adff (WIDTH : Nat) (CLK_POLARITY ARST_POLARITY : Bool) (ARST_VALUE : Nat)
     (if active ARST_POLARITY ARST then BitVec.ofNat WIDTH ARST_VALUE else D)
   else Q
 
-/-- simlib 1999 `$aldff`: `always @(posedge pos_clk, posedge pos_aload)`:
-`ALOAD` active gives `AD`, else `D`. -/
+/-- simlib 1999 `$aldff`: `ALOAD` gives `AD`, else `D` on a clock edge. -/
 def aldff (WIDTH : Nat) (CLK_POLARITY ALOAD_POLARITY : Bool)
     (CLK_OLD CLK : BitVec 1) (ALOAD_OLD ALOAD : BitVec 1) (AD D : BitVec WIDTH)
     (Q : BitVec WIDTH) : BitVec WIDTH :=
@@ -509,8 +458,7 @@ def aldff (WIDTH : Nat) (CLK_POLARITY ALOAD_POLARITY : Bool)
     (if active ALOAD_POLARITY ALOAD then AD else D)
   else Q
 
-/-- simlib 2023 `$sdff`: `always @(posedge pos_clk)`: `SRST` active gives
-`SRST_VALUE`, else `D`. -/
+/-- simlib 2023 `$sdff`: on a clock edge, `SRST` gives `SRST_VALUE`, else `D`. -/
 def sdff (WIDTH : Nat) (CLK_POLARITY SRST_POLARITY : Bool) (SRST_VALUE : Nat)
     (CLK_OLD CLK : BitVec 1) (SRST : BitVec 1) (D : BitVec WIDTH)
     (Q : BitVec WIDTH) : BitVec WIDTH :=
@@ -535,8 +483,7 @@ def aldffe (WIDTH : Nat) (CLK_POLARITY EN_POLARITY ALOAD_POLARITY : Bool)
     (if active ALOAD_POLARITY ALOAD then AD else if active EN_POLARITY EN then D else Q)
   else Q
 
-/-- simlib 2097 `$sdffe`: as `$sdff`; `SRST` wins over `EN`, and `D` is loaded only
-if `EN == EN_POLARITY`. -/
+/-- simlib 2097 `$sdffe`: `$sdff` where `SRST` beats `EN` and `D` needs `EN`. -/
 def sdffe (WIDTH : Nat) (CLK_POLARITY EN_POLARITY SRST_POLARITY : Bool) (SRST_VALUE : Nat)
     (CLK_OLD CLK : BitVec 1) (SRST EN : BitVec 1) (D : BitVec WIDTH)
     (Q : BitVec WIDTH) : BitVec WIDTH :=
@@ -545,8 +492,7 @@ def sdffe (WIDTH : Nat) (CLK_POLARITY EN_POLARITY SRST_POLARITY : Bool) (SRST_VA
      else if active EN_POLARITY EN then D else Q)
   else Q
 
-/-- simlib 2122 `$sdffce`: as `$sdffe`, but `EN` gates the reset too: nothing
-happens unless `EN == EN_POLARITY`. -/
+/-- simlib 2122 `$sdffce`: `$sdffe` where `EN` gates the reset too. -/
 def sdffce (WIDTH : Nat) (CLK_POLARITY EN_POLARITY SRST_POLARITY : Bool) (SRST_VALUE : Nat)
     (CLK_OLD CLK : BitVec 1) (SRST EN : BitVec 1) (D : BitVec WIDTH)
     (Q : BitVec WIDTH) : BitVec WIDTH :=
@@ -556,21 +502,18 @@ def sdffce (WIDTH : Nat) (CLK_POLARITY EN_POLARITY SRST_POLARITY : Bool) (SRST_V
      else Q)
   else Q
 
-/-- simlib 2149 `$dlatch`: `always @*`: `EN == EN_POLARITY` gives `D`, else `Q`
-keeps its value. -/
+/-- simlib 2149 `$dlatch`: `D` while `EN` is active, else hold. -/
 def dlatch (WIDTH : Nat) (EN_POLARITY : Bool) (EN : BitVec 1) (D : BitVec WIDTH)
     (Q : BitVec WIDTH) : BitVec WIDTH :=
   if active EN_POLARITY EN then D else Q
 
-/-- simlib 2167 `$adlatch`: `always @*`: `ARST` active gives `ARST_VALUE`, else
-`EN` active gives `D`, else `Q` keeps its value. -/
+/-- simlib 2167 `$adlatch`: `ARST_VALUE` while `ARST`, else `D` while `EN`, else hold. -/
 def adlatch (WIDTH : Nat) (EN_POLARITY ARST_POLARITY : Bool) (ARST_VALUE : Nat)
     (EN ARST : BitVec 1) (D : BitVec WIDTH) (Q : BitVec WIDTH) : BitVec WIDTH :=
   if active ARST_POLARITY ARST then BitVec.ofNat WIDTH ARST_VALUE
   else if active EN_POLARITY EN then D else Q
 
-/-- simlib 2190 `$dlatchsr`: per bit, `always @*`: `CLR` active gives 0, else
-`SET` active gives 1, else `EN` active gives `D`, else the bit keeps its value. -/
+/-- simlib 2190 `$dlatchsr`: per bit, `CLR`, then `SET`, then `D` while `EN`, else hold. -/
 def dlatchsr (WIDTH : Nat) (EN_POLARITY SET_POLARITY CLR_POLARITY : Bool) (EN : BitVec 1)
     (SET CLR : BitVec WIDTH) (D : BitVec WIDTH) (Q : BitVec WIDTH) : BitVec WIDTH :=
   let pos_set := activeBits SET_POLARITY SET

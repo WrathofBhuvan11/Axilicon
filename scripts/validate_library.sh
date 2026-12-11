@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Validation of generated standard-cell libraries against the PDK's Verilog cell models.
+# Check generated cell libraries against the PDK's Verilog models.
 #   scripts/validate_library.sh [LIBRARY ...]     (default: every lce/lib_*.json)
-# Per library: simulate, write theorems (validate_library.py), build Hw.<library>, kernel-check.
 set -uo pipefail
 ENGINE=$(cd "$(dirname "$0")/.." && pwd)
 [ -f "$HOME/.elan/env" ] && . "$HOME/.elan/env"

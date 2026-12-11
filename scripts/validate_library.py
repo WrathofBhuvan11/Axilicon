@@ -1,25 +1,18 @@
-"""Validation of a generated standard-cell library (lean/Hw/<library>.lean) against the
-PDK's own Verilog cell models.
+"""Check a generated cell library (lean/Hw/<library>.lean) against the PDK's
+Verilog cell models.
 
-    /usr/bin/python3 scripts/validate_library.py LIBRARY [--define FUNCTIONAL --define UNIT_DELAY= ...]
+    python3 scripts/validate_library.py LIBRARY [--define FUNCTIONAL --define UNIT_DELAY= ...]
         [--steps 48] [--seed 2026] [--chunk 40]
 
-The library table (`lce/lib_<library>.json`, written by gen_liberty.py) names the
-PDK's Verilog models (LibreLane's `CELL_VERILOG_MODELS`). They are simulated with
-iverilog; the `--define`s pick the models' functional view. The default
-(`FUNCTIONAL`, `UNIT_DELAY=`) is the open_pdks convention of the sky130 models.
+The models named in lce/lib_<library>.json run under iverilog; the defaults
+pick the functional view of the open_pdks sky130 models.
 
-* Logic cells: every input combination (cells with up to 8 inputs; otherwise 256
-  random vectors). Each result is a theorem `Hw.<library>.<cell> ins = outs := by decide`.
-* Flip-flops: a random run of events per cell. Each event toggles one event pin
-  (clock, clear, preset) with the others held, or changes the data pins with the
-  event pins held, as in the engine's event model. From the outputs before and
-  after (state recovered through the output functions `IQ` / `IQ_N`), each event
-  becomes a theorem `<cell> ... IQ0 = IQ1 := by decide`, plus one per output:
-  `<cell>_<pin> IQ1 = <pin>`. Events that start with an undefined output (`x`
-  before the first load) are skipped and counted.
-The Lean calls are built by the engine's own `lce.cells.call` / `storage_call`.
-Outputs go to build/validate_lib/<library>/ (scripts/validate_library.sh runs everything).
+Logic cells: every input combination up to 8 inputs, else 256 random vectors,
+each a `by decide` theorem. Flip-flops: a random run of events (one event pin
+toggles, or data pins change with event pins held), each event a theorem on
+IQ plus one per output pin. Events starting from an x output are skipped.
+
+Writes to build/validate_lib/<library>/; scripts/validate_library.sh runs it all.
 """
 
 from __future__ import annotations

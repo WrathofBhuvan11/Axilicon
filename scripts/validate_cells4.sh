@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Validation of the four-valued cells (lean/Hw/BV4.lean) against simlib.v, plus bridge theorems.
+# Check the four-valued cells (lean/Hw/BV4.lean) against simlib, with bridge theorems.
 #   scripts/validate_cells4.sh [--lib BV4.lean] [--configs N] [--vectors N] [cell ...]
 set -uo pipefail
 ENGINE=$(cd "$(dirname "$0")/.." && pwd)

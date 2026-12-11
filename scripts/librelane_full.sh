@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Full LibreLane flow (synthesis through routing and sign-off) on one chip, run tag silean_full.
-#   scripts/librelane_full.sh CHIP        (config: chip_datasets/librelane/CHIP/config.json)
-# Log: build/ll_full_CHIP.log. P for Proof 3 is runs/silean_full/final/nl/<top>.nl.v.
+# Full LibreLane flow on one chip, run tag silean_full.
+#   scripts/librelane_full.sh CHIP     (chip_datasets/librelane/CHIP/config.json)
+# Log: build/ll_full_CHIP.log. The routed netlist is runs/silean_full/final/nl/<top>.nl.v.
 chip=$1
 . /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
 E=$(cd "$(dirname "$0")/.." && pwd)

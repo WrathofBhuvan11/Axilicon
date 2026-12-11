@@ -1,21 +1,15 @@
-"""Validation of the memory rule (lce/memory.py + Hw/Mem.lean) against simlib's `$mem_v2`.
+"""Check the memory rule (lce/memory.py, Hw/Mem.lean) against simlib's $mem_v2.
 
-    /usr/bin/python3 scripts/validate_memory.py [--configs 40] [--steps 150] [--seed 2026]
+    python3 scripts/validate_memory.py [--configs 40] [--steps 150] [--seed 2026]
 
-For each random configuration (1 or 2 clocks with random polarities; 1 or 2
-write ports with per-bit enables; 1 to 3 read ports, combinational or clocked,
-with or without read enable, transparency and collision-x):
-  1. Write an RTLIL module holding one `$mem_v2` cell; Yosys turns it into a JSON
-     netlist, which the engine compiles.
-  2. Write a reference Verilog module that instantiates simlib's own `$mem_v2`
-     with the same parameters and connections.
-  3. Run scripts/lockstep.py against that reference: every output bit after every
-     input change and every clock toggle must agree (bits simlib leaves `x`, such
-     as collision-x reads, are skipped and counted).
-Two write ports on the same clock edge get disjoint address halves (top address
-bit tied to 0 and 1): a same-address collision is undefined in Yosys, and the
-model leaves it free on purpose.
-Outputs go to build/validate_memory/.
+Each random config (1-2 clocks, 1-2 write ports with bit enables, 1-3 read
+ports with or without enable, transparency, collision-x) becomes one $mem_v2
+cell compiled by the engine and a reference that instantiates simlib's
+$mem_v2, compared with scripts/lockstep.py. Bits simlib leaves x are skipped.
+
+Two write ports on the same edge get disjoint address halves, since a
+same-address collision is undefined and the model leaves it free.
+Writes to build/validate_memory/.
 """
 
 from __future__ import annotations
@@ -36,7 +30,7 @@ OUT = ROOT / "build" / "validate_memory"
 
 
 def bits(vals: list[int]) -> str:
-    """MSB-first bit string of a list of 0/1 values given LSB first."""
+    """MSB-first bit string from LSB-first 0/1 values."""
     return "".join(str(v) for v in reversed(vals))
 
 
@@ -124,7 +118,7 @@ def build(cfg: dict, name: str, d: Path) -> tuple[Path, Path]:
     if p.returncode:
         raise RuntimeError(f"yosys rejected {d / 'mem.il'}")
 
-    # Reference: simlib's $mem_v2 instantiated directly
+    # Reference: simlib's $mem_v2 directly
     vcat = lambda xs: "{" + ", ".join(reversed(xs)) + "}"  # noqa: E731
     v = [f"module {name}({', '.join(pn for pn, _, _ in ports)});"]
     v += [f"  {dirn} [{w - 1}:0] {pn};" for pn, dirn, w in ports]

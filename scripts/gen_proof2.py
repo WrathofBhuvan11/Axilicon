@@ -1,30 +1,22 @@
-"""Generate Proof 2 (gates refine RTL) for one design: ρ by name, one cut per state bit.
+"""Generate a refinement proof (Proof 2: G refines R, or Proof 3: P refines G).
 
-    /usr/bin/python3 scripts/gen_proof2.py RTL_MANIFEST GATES_MANIFEST --rtl-module x.rtl_lean.Rtl \
+    python3 scripts/gen_proof2.py UPPER_MANIFEST LOWER_MANIFEST --rtl-module x.rtl_lean.Rtl \
         --gates-module x.rtl_lean.Gates --out-module x.lean_tb.Proof2 [--out-root DIR] [--chunks 8]
 
-Both models come from the engine (`run_lce.py --manifest`), so they share the shape
-`Input / State / Event / step / rtlOut`. Output, for `--out-module x.lean_tb.Proof2`, under
-`--out-root` (default `../chip_datasets`, the chips' Lean package): `x/lean_tb/Proof2/Base.lean`
-(models, ρ, input map), `x/lean_tb/Proof2/Cuts<k>.lean` (the cut lemmas, split so Lake checks
-them in parallel) and `x/lean_tb/Proof2.lean` (the refinement and the run theorem). The
-proof's namespace is its module name.
+Writes, under --out-root (default ../chip_datasets):
+  x/lean_tb/Proof2/Base.lean      models, rho, input map
+  x/lean_tb/Proof2/Cuts<k>.lean   the cuts, split into chunks
+  x/lean_tb/Proof2.lean           the refinement and the run theorem
 
-* ρ, proposed by name. Each gate state field is located in the RTL state:
-  - the RTL field of the same name and type, else
-  - bit j of word k of RTL memory `base`, for a gate field `base_k__j`, else
-  - bit k of RTL field `base`, for a gate field `base_k`;
-  - a gate shadow (crossing) pairs with the same bit of the RTL shadow of the same
-    source and event.
-  Unmatched fields are listed and left out. ρ is only a proposal: if it is wrong, a
-  cut fails.
-* `inMap` (the witness for the RTL's free values): ports by name; `x_...` values the
-  gates do not have get 0; each bit of an RTL crossing mask is the gate mask of the
-  same event, reading flop and source bit (from the manifests' mask metadata), or 1
-  when the gates have no such mask.
-* One cut per (event, gate state field) and per output: from ρ-related states, the
-  RTL's bit equals the gate's bit. Proof: unfold both models (`hw_unfold`), turn
-  memory operations into word-level bit-vector terms (`Hw.MemProof`), `bv_decide`.
+rho pairs each lower-model field with an upper-model location by name: same
+name, bit j of word k of memory `base` (`base_k__j`), bit k of field `base`
+(`base_k`), or the matching shadow bit. --hints overrides this. Unmatched
+fields are reported and left out; a wrong pairing just makes a cut fail.
+
+inMap: ports by name, missing `x_...` values get 0, and each upper crossing
+mask bit takes the matching lower mask bit (or 1 if there is none).
+
+One cut per (event, lower field) and per output, closed by bv_decide.
 """
 
 from __future__ import annotations
@@ -69,14 +61,14 @@ def main() -> int:
     rstate = {s["field"]: s for s in R["state"]}
 
     def norm(field: str, word, bit: int) -> tuple:
-        """A canonical RTL location: a whole 1-bit field, a bit of a field, or a memory bit."""
+        """An upper-model location: a 1-bit field, a bit of a field, or a memory bit."""
         if word is not None:
             return ("mem", field, word, bit)
         w = width(rstate[field]["type"]) if field in rstate else None
         return ("field", field) if w == 1 else ("bit", field, bit)
 
-    # Upper-model register fields by flip-flop instance name (both models gate level:
-    # place and route renames nets but keeps instance names).
+    # Gate-vs-gate (Proof 3): pair registers by flop instance name, which place
+    # and route keeps.
     rcell = {s["cell"]: f for f, s in rstate.items() if "cell" in s and "shadow" not in s}
 
     def locate_plain(gf: str, gt: str) -> tuple | None:
@@ -117,7 +109,7 @@ def main() -> int:
             return f"({r}).{loc[1]}.extractLsb' {loc[2]} 1"
         return f"(Hw.Mem.at ({r}).{loc[1]} {loc[2]}).extractLsb' {loc[3]} 1"
 
-    pairs, unmatched_g = [], []  # (rtl location, gate field)
+    pairs, unmatched_g = [], []  # (upper location, lower field)
     for gf, s in gstate.items():
         if "shadow" in s and gf in hints:
             h_ = hints[gf]
@@ -133,9 +125,8 @@ def main() -> int:
             unmatched_g.append(gf)
         else:
             pairs.append((gloc[gf], gf))
-    # Merged registers: synthesis may keep one flop for two RTL bits that are always equal
-    # (the top bit of a binary counter and of its Gray code). "__extra__" relates the second
-    # RTL bit to the same gate field; its crossing masks follow (below).
+    # Synthesis can merge two always-equal RTL bits into one flop (top bit of a
+    # binary counter and its Gray code). "__extra__" pairs the second bit too.
     extra = [((e[1], e[2]) + tuple(e[3:]), e[0]) for e in hints.get("__extra__", [])]
     pairs += extra
     covered = {p[0] for p in pairs}
@@ -202,7 +193,7 @@ def main() -> int:
             "set_option linter.unusedVariables false",
             ""]
 
-    # The gate model imports its own standard-cell library (Hw.<library>); nothing PDK-specific here.
+    # The gate model imports its own cell library (Hw.<library>).
     B = [f"import {args.rtl_module}", f"import {args.gates_module}", "import Hw.Refine", "import Hw.CellsUnfold",
          "import Hw.MemProof", "import Hw.PmuxProof", "import Hw.Norm", "import Std.Tactic.BVDecide", "",
          "/-!", f"# Proof 2 for `{gns}` against `{rns}`: models, ρ, input map",
@@ -227,8 +218,7 @@ def main() -> int:
     unfold = (f"{rns}.step, {gns}.step, " + ", ".join(f"{rns}.on_{r}, {gns}.on_{g}" for g, r in evmap) +
               f", {rns}.rtlOut, {gns}.rtlOut, inMap, hw_unfold, Hw.Mem.read, Hw.Mem.write, Hw.Mem.collide, "
               f"Hw.bypass, Hw.merge, Hw.capture, Hw.track, Hw.trackClk, Hw.Mem.capture, Hw.Mem.track, Hw.Mem.trackClk, Hw.Mem.at")
-    # Models emitted with one definition per field (manifest "nexts" / output "def"): a cut
-    # unfolds only the two definitions it compares, so it sees only those logic cones.
+    # With per-field definitions a cut unfolds only the two cones it compares.
     rnx, gnx = R.get("nexts", {}), G.get("nexts", {})
     rodef = {o["field"]: o["def"] for o in R["outputs"] if "def" in o}
     godef = {o["field"]: o["def"] for o in G["outputs"] if "def" in o}
@@ -243,11 +233,8 @@ def main() -> int:
                 "  try simp only [Hw.Mem.getElem_eq_at, Hw.Mem.getElem_fin_eq_at] at *",
                 "  all_goals bv_decide (config := { timeout := 600 })", ""]
 
-    # Cone-local cuts. A cut compares two per-field definitions; it needs only the ρ facts
-    # about the fields those two definitions read. Each cut first restates its goal on the
-    # two definitions (`show`, a definitional step: no `step`/`on_<event>` unfolding), then
-    # takes just those conjuncts of ρ and clears the rest, so neither `simp` nor `bv_decide`
-    # sees the other fields.
+    # Cone-local cuts: `show` the goal on the two field definitions, keep only
+    # the rho conjuncts for fields they read, clear the rest.
     def model_path(module: str) -> Path:
         return Path(args.out_root) / Path(*module.split(".")).with_suffix(".lean")
 
@@ -269,8 +256,32 @@ def main() -> int:
 
     rcone, gcone = cones(args.rtl_module), cones(args.gates_module)
 
+    def onrefs(module: str) -> dict[tuple[str, str], set[str]]:
+        """Fields that `on_<event>` assigns directly (e.g. `old_x_e := s.x`), with
+        the fields each assignment reads."""
+        out: dict[tuple[str, str], set[str]] = {}
+        ev = None
+        p = model_path(module)
+        if not p.exists():
+            return out
+        for line in p.read_text(encoding="utf-8").splitlines():
+            m = re.match(r"def on_(\S+) \(s : State\)", line)
+            if m:
+                ev = m.group(1)
+                continue
+            if line.startswith(("def ", "/--", "end ")) or not line.strip():
+                ev = None
+                continue
+            if ev:
+                a = re.match(r"\s+([A-Za-z_][A-Za-z0-9_']*) := (.*?),?\s*}?$", line)
+                if a and not a.group(2).startswith("nx_"):
+                    out[(ev, a.group(1))] = set(re.findall(r"\bs\.([A-Za-z_][A-Za-z0-9_']*)", a.group(2)))
+        return out
+
+    ron, gon = onrefs(args.rtl_module), onrefs(args.gates_module)
+
     def val(loc: tuple, term: str) -> str:
-        """`expr` for a location whose field value is `term`."""
+        """`expr` for a location whose value is `term`."""
         if loc[0] in ("field", "whole"):
             return f"({term})"
         if loc[0] == "bit":
@@ -317,10 +328,12 @@ def main() -> int:
                 show = val(loc, f"{rns}.{rdef} r (inMap g i)") + " = " + f"{gns}.{gdef} g i"
                 cuts.append(head_ + local_tactic(show, rdef, gdef, rcone[rdef], gcone[gdef]))
             elif local and rdef is None and gdef is None:
-                # A field with no per-field definition (an event input's own level, toggled by
-                # its event): unfold the step itself; only this field's ρ fact is needed.
+                # No per-field definition: the event sets the field directly or
+                # leaves it alone. Unfold step and keep rho for it and what it reads.
                 unf = [f"{rns}.step", f"{gns}.step", f"{rns}.on_{rev_name}", f"{gns}.on_{gev_name}"]
-                cuts.append(head_ + local_tactic(None, None, None, {loc[1]}, {gf}, unf))
+                rf = {loc[1]} | ron.get((rev_name, loc[1]), set())
+                gfs = {gf} | gon.get((gev_name, gf), set())
+                cuts.append(head_ + local_tactic(None, None, None, rf, gfs, unf))
             else:
                 cuts.append(head_ + tactic(extra))
     for rf, gf in outs:
@@ -352,10 +365,11 @@ def main() -> int:
          "  ρ := ρ",
          "  step_ok := by",
          "    intro r g e i h",
-         "    cases e"]
+         "    cases e with"]
+    # match cases by name; constructor order can differ from evmap
     for gev_name, _ in evmap:
         cs = ", ".join(f"cut_{gev_name}_{gf} r g i h" for _, gf in pairs)
-        T.append(f"    · exact ⟨{cs}⟩" if n > 1 else f"    · exact cut_{gev_name}_{pairs[0][1]} r g i h")
+        T.append(f"    | {gev_name} => exact ⟨{cs}⟩" if n > 1 else f"    | {gev_name} => exact cut_{gev_name}_{pairs[0][1]} r g i h")
     ocs = ", ".join(f"out_{rf} r g i h" for rf, _ in outs)
     T += ["  out_ok := by", "    intro r g i h",
           f"    exact ⟨{ocs}⟩" if len(outs) > 1 else f"    exact out_{outs[0][0]} r g i h", "",

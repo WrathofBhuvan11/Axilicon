@@ -1,33 +1,21 @@
-"""The $mem_v2 rule: one Yosys memory cell -> one `Hw.Mem n w` State field.
+"""$mem_v2 -> one `Hw.Mem n w` State field, following simlib's $mem_v2.
 
-Semantics are copied from the `$mem_v2` model in Yosys's `simlib.v` (as listed
-in the Yosys cell documentation). Golden rule: nothing is chosen by the engine.
-Where simlib and the Yosys docs disagree, or where neither defines the result,
-the engine either uses a free input (`x_...`) or refuses the memory.
+Where simlib and the Yosys docs disagree or leave a result undefined, the
+value becomes a free input (`x_...`) or the memory is refused.
 
-What simlib defines, and how it maps:
+- Async read port: the word at RD_ADDR now. RD_EN is ignored.
+- Clocked read port: a State field that loads the old word on its edge when
+  RD_EN=1. Transparency mask bit i*WR_PORTS+j: a same-edge write by port j
+  shows through. Collision-x mask bit: those bits become free inputs.
+- Write port: on its edge, WR_DATA[b] goes to bit b of WR_ADDR where WR_EN[b].
+  Ports apply in index order. Two ports hitting the same bit on one edge get
+  a free input, since simlib and the docs disagree on the winner.
+- Wide ports are independent word accesses. INIT is ignored.
 
-* Combinational read port (RD_CLK_ENABLE=0): RD_DATA = word at RD_ADDR of the
-  current contents. RD_EN has no effect.
-* Clocked read port (RD_CLK_ENABLE=1): a State field. On the edge with RD_EN=1
-  it takes the old word at RD_ADDR; otherwise it holds.
-  - RD_TRANSPARENCY_MASK bit (i*WR_PORTS + j): a same-edge write by port j to
-    the same address shows through, for the bits write port j enables.
-  - RD_COLLISION_X_MASK bit (i*WR_PORTS + j): those bits are x -> free input.
-* Write port: on its clock edge (WR_CLK_POLARITY), bit b of word WR_ADDR takes WR_DATA[b] where
-  WR_EN[b] = 1. Ports are applied in index order.
-* Two write ports, same edge, same address and bit: simlib lets the later port
-  win; the docs call it undefined unless a priority is given. A free input
-  covers both readings.
-* Wide (continuation) ports: simlib treats every port as an independent
-  word access at its own address, and so does this rule.
-* INIT: not used; State may start in any value.
-
-Refused (fail-closed), because the result would be undefined or the sources
-disagree: OFFSET != 0; any address that could be out of range; read-port
-ARST/SRST not tied to 0; unclocked ports or constant clocks; a nonzero
-WR_PRIORITY_MASK (its bit layout is not documented and simlib ignores it); a
-read port marked both transparent and collision-x for the same write port.
+Refused: OFFSET != 0, addresses that can go out of range, read-port
+ARST/SRST not tied low, unclocked ports or constant clocks, nonzero
+WR_PRIORITY_MASK, and a read port both transparent and collision-x for the
+same write port.
 """
 
 from __future__ import annotations
@@ -46,7 +34,7 @@ class RdPort:
     data: list[Bit]
     en: list[Bit]
     clk: Bit | None
-    pol: bool = True  # clock polarity: True = rising edge
+    pol: bool = True  # True = rising edge
     transparent: list[bool] = field(default_factory=list)  # per write port
     collision_x: list[bool] = field(default_factory=list)  # per write port
 
@@ -58,7 +46,7 @@ class WrPort:
     data: list[Bit]
     en: list[Bit]
     clk: Bit
-    pol: bool = True  # clock polarity: True = rising edge
+    pol: bool = True  # True = rising edge
 
 
 @dataclass
@@ -76,7 +64,7 @@ class MemSpec:
 
 
 def _bit(cell: Cell, key: str, i: int) -> int:
-    """Bit i (LSB = 0) of an integer parameter; an x anywhere in it is refused."""
+    """Bit i of an integer parameter; refuses x."""
     raw = cell.params.get(key, 0)
     if not isinstance(raw, int):
         raise UnsupportedError(f"memory {cell.name}: parameter {key} contains undefined bits{where(cell.src)}")
@@ -91,7 +79,7 @@ def _slice(cell: Cell, port: str, n: int, width: int, k: int) -> list[Bit]:
 
 
 def effective_addr(bits: list[Bit]) -> list[Bit]:
-    """Drop high address bits tied to constant 0; they cannot change the address."""
+    """Drop high address bits tied to 0."""
     out = list(bits)
     while len(out) > 1 and out[-1] == "0":
         out.pop()
@@ -99,7 +87,7 @@ def effective_addr(bits: list[Bit]) -> list[Bit]:
 
 
 def check_in_range(cell: Cell, what: str, bits: list[Bit], size: int) -> None:
-    """Refuse unless every value this address can take is below SIZE."""
+    """Refuse unless every reachable address is below SIZE."""
     eff = effective_addr(bits)
     if any(b not in ("0", "1") for b in eff if isinstance(b, str)):
         raise UnsupportedError(f"memory {cell.name}: {what} address has undefined bits{where(cell.src)}")
@@ -116,7 +104,7 @@ def check_in_range(cell: Cell, what: str, bits: list[Bit], size: int) -> None:
 
 
 def parse(cell: Cell) -> MemSpec:
-    """Validate a $mem_v2 cell against the supported subset and describe its ports."""
+    """Check a $mem_v2 cell is in the supported subset and describe its ports."""
     if cell.type != "$mem_v2":
         raise UnsupportedError(f"cell {cell.name}: {cell.type} (only $mem_v2 memories are modelled){where(cell.src)}")
     size, width, abits = cell.p("SIZE"), cell.p("WIDTH"), cell.p("ABITS")
@@ -166,7 +154,7 @@ def parse(cell: Cell) -> MemSpec:
 
 
 def both_constant_and_different(a: list[Bit], b: list[Bit]) -> bool:
-    """Two addresses that are different constants can never collide."""
+    """True if both are constants and differ."""
     ea, eb = effective_addr(a), effective_addr(b)
     if not all(isinstance(x, str) for x in ea + eb):
         return False

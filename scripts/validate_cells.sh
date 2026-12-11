@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Differential validation of lean/Hw/Cells.lean against Yosys's evaluator.
+# Check lean/Hw/Cells.lean against Yosys eval and simlib.
 #   scripts/validate_cells.sh [--configs N] [--vectors N] [cell ...]
-# Writes build/validate/<cell>/{cells.il,eval.ys,yosys.log,Check.lean} and a summary.
+# Writes build/validate/<cell>/ and a summary.
 set -uo pipefail
 ENGINE=$(cd "$(dirname "$0")/.." && pwd)
 [ -f "$HOME/.elan/env" ] && . "$HOME/.elan/env"

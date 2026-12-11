@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Build the logo variants from logo.tex: PDF (paper), SVG and PNG (README).
-# Needs pdflatex (with TikZ) and pdftocairo (poppler).
+# Build the logo as PDF, SVG and PNG from logo.tex. Needs pdflatex and pdftocairo.
 set -e
 cd "$(dirname "$0")"
 build() {  # name variant lockup

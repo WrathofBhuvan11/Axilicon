@@ -1,25 +1,15 @@
-"""Validation of the storage cells in lean/Hw/Cells.lean (flip-flops, latches) against simlib.v.
+"""Check the storage cells in lean/Hw/Cells.lean against simlib.v.
 
-    /usr/bin/python3 scripts/validate_storage.py [--configs 12] [--steps 24] [--seed 2026] [cells...]
+    python3 scripts/validate_storage.py [--configs 12] [--steps 24] [--seed 2026] [cells...]
 
-For every storage cell that has a Hw.Cells definition (a Lean signature taking the
-current `Q`):
-  1. Draw random parameter sets ("configs"): width, polarities, reset values.
-  2. Simulate simlib.v's own module in iverilog through a random run of events.
-     Each event is one of the two kinds the engine's event model uses:
-       * an edge-port bit toggles (`CLK`, `ARST`, `ALOAD`, one bit of `SET`/`CLR`),
-         every other input held;
-       * other inputs of a flip-flop change (data, enables, synchronous resets;
-         several at once), every edge port held;
-       * for a latch, one bit of one input toggles. (When several latch inputs
-         change at once, simlib's result depends on the order in which the
-         simulator updates its internal wires, so there is no single answer.)
-     `Q` is printed after every event.
-  3. Write a Lean file where every event whose starting `Q` is fully defined becomes
-     a theorem `Hw.Cells.<cell> <params> <ports before/after> <Q before> = <Q after>
-     := by decide`, checked by the kernel. The call is built by the engine's own
-     `lce.cells.storage_call`, so the generated interface is tested too.
-Outputs go to build/validate_storage/ (scripts/validate_storage.sh runs everything).
+Random configs (width, polarities, reset values) are run through random events
+in iverilog. A flop event either toggles one edge-port bit (CLK, ARST, ALOAD,
+a SET/CLR bit) or changes other inputs with edge ports held. A latch event
+toggles one input bit, because simlib's result for simultaneous changes
+depends on simulator order. Each event with a defined starting Q becomes a
+`by decide` theorem, built through lce.cells.storage_call.
+
+Writes to build/validate_storage/; scripts/validate_storage.sh runs it all.
 """
 
 from __future__ import annotations
@@ -43,7 +33,7 @@ SIMLIB = "/usr/share/yosys/simlib.v"
 
 
 def gen_params(cell_type: str, r: random.Random) -> dict:
-    """Test data only: a width, random polarities, random reset values."""
+    """A width, random polarities, random reset values."""
     info = lc.info(cell_type)
     w = r.randint(1, 5)
     out = {}
@@ -70,7 +60,7 @@ def lean_lit(msb_bits: str) -> str:
 
 
 class TableSig:
-    """`sig` for lce.cells.storage_call: connection bits are names looked up in a table of 0/1 values."""
+    """`sig` for lce.cells.storage_call: bits are names in a 0/1 table."""
 
     def __init__(self, table: dict[str, int]) -> None:
         self.table = table
@@ -90,7 +80,7 @@ def run_cell(cell_type: str, n_cfg: int, n_steps: int, r: random.Random) -> dict
     (q,) = info["state_ports"]
     cfgs = [gen_params(cell_type, r) for _ in range(n_cfg)]
 
-    # runs: per config, the input values at time 0 and after each event
+    # per config: input values at time 0 and after each event
     runs = []
     for prm in cfgs:
         w = widths(cell_type, prm)
@@ -102,9 +92,7 @@ def run_cell(cell_type: str, n_cfg: int, n_steps: int, r: random.Random) -> dict
                 cur[p] ^= 1 << r.randrange(w[p])
                 kinds.append(f"toggle {p}")
             elif not edge:
-                # A latch reacts to every input, and when several change at once
-                # simlib's result depends on the order the simulator updates its
-                # internal wires (a zero-delay race). So one bit changes per event.
+                # One bit per latch event: simultaneous changes race in simlib.
                 p = r.choice(level)
                 cur[p] ^= 1 << r.randrange(w[p])
                 kinds.append(f"toggle {p}")
@@ -154,7 +142,7 @@ def run_cell(cell_type: str, n_cfg: int, n_steps: int, r: random.Random) -> dict
         for t in range(1, n_steps + 1):
             q0, q1 = sim[(k, t - 1)], sim[(k, t)]
             if re.search("[xz]", q0):
-                skipped += 1           # simlib has not defined Q yet (no event has set it)
+                skipped += 1           # Q not defined yet
                 continue
             if re.search("[xz]", q1):
                 problems.append(f"cfg {k} step {t} ({kinds[t - 1]}): Q went from {q0} to {q1}")

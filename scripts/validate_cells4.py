@@ -1,17 +1,14 @@
-"""Validation of the four-valued cells (lean/Hw/BV4.lean, `Hw.Cells4`) against simlib.v.
+"""Check the four-valued cells (lean/Hw/BV4.lean, Hw.Cells4) against simlib.v.
 
-    /usr/bin/python3 scripts/validate_cells4.py [--configs 8] [--vectors 12] [--seed 2026] [cells...]
+    python3 scripts/validate_cells4.py [--configs 8] [--vectors 12] [--seed 2026] [cells...]
 
-For every cell with a `Hw.Cells4` definition:
-  1. Random parameter sets (the same generators as validate_cells.py) and input
-     vectors whose bits are 0, 1, X or Z.
-  2. simlib.v simulated by iverilog (four-valued) gives the reference outputs.
-  3. Lean file: every result is a theorem `Hw.Cells4.<cell> ... = <expected> := by
-     decide`, and, for each parameter set, a bridge theorem proved by `bv_decide`
-     for *all* values of that width: if 0/1 inputs refine the four-valued inputs,
-     the two-valued result (`Hw.Cells`) refines the four-valued result. Cells with
-     no two-valued counterpart (`$eqx $nex $bweqx $tribuf`) have no bridge.
-Outputs go to build/validate4/ (scripts/validate_cells4.sh runs everything).
+Random parameter sets (same generators as validate_cells.py) and inputs over
+0/1/X/Z, simulated by iverilog. Each result becomes a `by decide` theorem.
+Per parameter set, a bv_decide bridge theorem shows that 0/1 inputs refining
+the four-valued ones give a Hw.Cells result refining the Hw.Cells4 result
+($eqx $nex $bweqx $tribuf have no two-valued version, so no bridge).
+
+Writes to build/validate4/; scripts/validate_cells4.sh runs everything.
 """
 
 from __future__ import annotations
@@ -36,8 +33,7 @@ SIMLIB = "/usr/share/yosys/simlib.v"
 BV4_LEAN = ROOT / "lean" / "Hw" / "BV4.lean"
 
 NO_BRIDGE = {"$eqx", "$nex", "$bweqx", "$tribuf"}
-# Lean definitions the proofs unfold (everything the four-valued cells and the
-# matching two-valued cells are built from).
+# Definitions the proofs unfold.
 UNFOLD = ["Hw.BV4.Refines", "Hw.BV4.ofBitVec", "Hw.BV4.allX", "Hw.BV4.allZ", "Hw.BV4.ones", "Hw.BV4.zeros",
           "Hw.BV4.mk01", "Hw.BV4.ext", "Hw.BV4.combine", "Hw.BV4.t1", "Hw.BV4.f1", "Hw.BV4.x1",
           "Hw.BV4.ofBool", "Hw.BV4.bool", "Hw.BV4.truth", "Hw.BV4.not1", "Hw.BV4.and1", "Hw.BV4.or1",
@@ -77,7 +73,7 @@ def lit4(msb: str) -> str:
 
 
 class NameSig:
-    """`sig` for lce.cells.call: connection bits are names standing for Lean variables."""
+    """`sig` for lce.cells.call: bits are names of Lean variables."""
 
     def __call__(self, bits: list[str]) -> str:
         return bits[0].split(".")[0]
@@ -147,13 +143,13 @@ def run_cell(cell_type: str, n_cfg: int, n_vec: int, r: random.Random) -> dict:
             L.append(f"theorem bridge_{k}{xb} {binders} : {hyps} → "
                      f"Hw.BV4.Refines ({lean2} {pargs} {two}{xu}) ({lean4} {pargs} {four}) := by")
             L.append(f"  intros; {obtains}")
-            # Unfold by definitional rewriting first, so widths such as `max 2 8` inside
-            # types become literals (bv_decide needs literal widths), then unroll loops.
+            # Rewrite first so widths like `max 2 8` become literals for
+            # bv_decide, then unroll loops.
             L.append(f"  dsimp only [{lean2}, {lean4}, {', '.join(UNFOLD)}] at *")
             ws = sorted({w[p] for p in ins + outs})
             for a in ws:
                 for b in ws:
-                    if True:  # `rw` also reaches widths in implicit arguments (a == b too)
+                    if True:  # `rw` also reaches widths in implicit arguments
                         L.append(f"  try rw [show (max {a} {b} : Nat) = {max(a, b)} from rfl] at *")
             L.append("  try simp only [List.range_succ, List.range_zero, List.foldl_append, List.foldl_cons, "
                      "List.foldl_nil, List.nil_append, List.cons_append] at *")

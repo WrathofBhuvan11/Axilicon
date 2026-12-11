@@ -13,6 +13,7 @@ Lean Chip Engine (`lce/`).
 * **G**: the gate model, from the sky130 netlist that synthesis produces.
 * **Proof 1**: R meets your specification. Its Functional Formal Verification 
 * **Proof 2**: G refines R and is a gate-level cross-check.
+* **Proof 3**: P refines G
 
 ## 1. Install
 
@@ -44,60 +45,24 @@ doesnt support the mapping YET.
 cd lean && lake build && cd ..
 ```
 
-## 2. Run a chip
+## 2. Set up a chip
 
-Example: a chip `mychip` with top module `mytop` and sources in `rtl/`.
-
-**R, the RTL model:**
-
-```bash
-scripts/elaborate.sh mytop mychip.json rtl/*.v
-python3 run_lce.py mychip.json --namespace Dut.Mychip -o Rtl.lean --manifest rtl_manifest.json
-```
-
-**G, the gate model.** Make a LibreLane `config.json` (no retiming, undefined values
-tied low):
-
-```json
-{
-  "DESIGN_NAME": "mytop",
-  "VERILOG_FILES": ["dir::rtl/*.v"],
-  "CLOCK_PORT": "clk",
-  "CLOCK_PERIOD": 20,
-  "SYNTH_ABC_DFF": false,
-  "SYNTH_TIE_UNDEFINED": "low"
-}
-```
-
-then synthesize and compile the netlist:
-
-```bash
-# inside your LibreLane clone; use the full path to config.json
-nix-shell --run "librelane --run-tag synth --to Yosys.Synthesis /path/to/config.json"
-
-# back in this folder; LibreLane writes runs/ next to config.json
-scripts/gates_from_netlist.sh mychip mytop Dut.MychipGates /path/to/runs/synth/06-yosys-synthesis/mytop.nl.v
-```
-
-The gate model and its manifest land in `build/gates/mychip/`.
-
-## 3. Write the spec and prove it
-
-Put the chip in its own Lean package next to this folder:
+Chips live in their own Lean package, `chip_datasets/`, next to this folder:
 
 ```
-chips/
+chip_datasets/
 ├── lakefile.toml
+├── librelane/mychip/config.json    LibreLane settings
 └── mychip/
-    ├── rtl_lean/Rtl.lean      R (generated; never edit)
-    ├── rtl_lean/Gates.lean    G (generated; never edit)
+    ├── axilicon.env                 what the driver needs to know
+    ├── rtl_lean/                    R, G, P (generated; never edit)
     └── lean_tb/
-        ├── Spec.lean          the specification, written from the documentation
-        ├── BindR.lean         spec signals bound to R's ports
-        └── Proof1.lean        Proof 1
+        ├── Spec.lean                the specification, written from the documentation
+        ├── BindR.lean               spec signals bound to R's ports
+        └── Proof1.lean              Proof 1
 ```
 
-`chips/lakefile.toml`:
+`chip_datasets/lakefile.toml`:
 
 ```toml
 name = "chips"
@@ -111,28 +76,58 @@ name = "mychip"
 globs = ["mychip.+"]
 ```
 
-**Proof 1.** Write the spec as a monitor over the chip's pins with `Spec.Trace`
-(`Spec.Monitor`, `Spec.Always`), bind it to R in `BindR.lean`, and prove each
-property with `Spec.always_of_inv` from `Spec.Lift`.
-
-**Proof 2** is generated: one cut per gate flip-flop and output.
+`mychip/axilicon.env` (paths relative to `chip_datasets/`):
 
 ```bash
-python3 scripts/gen_proof2.py rtl_manifest.json build/gates/mychip/manifest.json \
-  --rtl-module mychip.rtl_lean.Rtl --gates-module mychip.rtl_lean.Gates \
-  --out-module mychip.lean_tb.Proof2 --out-root ../chips
+TOP=mytop
+NAME=Mychip
+SOURCES="mychip/rtl/a.v mychip/rtl/b.v"
+LIBRELANE_CONFIG=librelane/mychip/config.json
 ```
 
-If synthesis renamed or merged flip-flops, give the pairs in a JSON file with
-`--hints`; every cut checks them.
+`librelane/mychip/config.json` (no retiming, undefined values tied low):
 
-**Check everything:**
+```json
+{
+  "DESIGN_NAME": "mytop",
+  "VERILOG_FILES": ["dir::../../mychip/rtl/*.v"],
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 20,
+  "SYNTH_ABC_DFF": false,
+  "SYNTH_TIE_UNDEFINED": "low"
+}
+```
+
+## 3. Run it
+
+One command builds the models and checks the proofs you ask for:
 
 ```bash
-cd ../chips && lake build
+scripts/axilicon.sh mychip --levels R,G,P            # build the models
+scripts/axilicon.sh mychip --proofs 1,2,3            # generate and check the proofs
+scripts/axilicon.sh mychip --levels R,G --proofs 2   # only R and G, then Proof 2
 ```
 
-`#print axioms` on a theorem lists everything it rests on.
+* `R` runs Yosys and the engine; `G` and `P` run LibreLane (synthesis, or the full flow
+  for `P`) and the engine. An existing LibreLane run is reused unless you pass `--fresh`.
+* A model is replaced only when its logic changes, and the driver says which proofs then
+  need rechecking.
+* Proofs 2 and 3 are generated (one cut per flip-flop and output). If synthesis renamed
+  or merged flip-flops, list the pairs in `lean_tb/proof2_hints.json` (or
+  `proof3_hints.json`); every cut checks them.
+* `--jobs N` checks N proof files at once (default 1; large cut files need several GB).
+  `--chunks N` splits each generated proof into N files (default 8); more files use less
+  memory each.
+
+It ends with a summary: each step, PASS or FAIL, time, and the axioms each proof rests
+on. Logs go to `build/axilicon/mychip/`.
+
+## 4. Write the spec (Proof 1)
+
+Proof 1 is yours to write. Express the spec as a monitor over the chip's pins with
+`Spec.Trace` (`Spec.Monitor`, `Spec.Always`), bind it to R in `BindR.lean`, and prove
+each property with `Spec.always_of_inv` from `Spec.Lift`. `#print axioms` on a theorem
+lists everything it rests on.
 
 ## More
 

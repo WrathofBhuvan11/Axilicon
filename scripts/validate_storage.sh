@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Validation of the flip-flop and latch definitions in lean/Hw/Cells.lean against simlib.v.
+# Check the flop and latch definitions in lean/Hw/Cells.lean against simlib.
 #   scripts/validate_storage.sh [--configs N] [--steps N] [cell ...]
-# Writes build/validate_storage/<cell>/{tb.v,iverilog.log,Check.lean,lean.log} and a summary.
+# Writes build/validate_storage/<cell>/ and a summary.
 set -uo pipefail
 ENGINE=$(cd "$(dirname "$0")/.." && pwd)
 [ -f "$HOME/.elan/env" ] && . "$HOME/.elan/env"

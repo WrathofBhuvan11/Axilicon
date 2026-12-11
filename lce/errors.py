@@ -1,8 +1,4 @@
-"""Errors raised by the Lean Chip Engine.
-
-The engine is fail-closed: anything it does not fully understand stops the
-run with one of these errors instead of producing a possibly wrong model.
-"""
+"""Engine errors. Anything the engine can't model exactly stops the run."""
 
 
 class EngineError(Exception):
@@ -10,13 +6,13 @@ class EngineError(Exception):
 
 
 class UnsupportedError(EngineError):
-    """A cell, port or feature the engine has no rule for yet."""
+    """No rule yet for this cell, port or feature."""
 
 
 class NetlistError(EngineError):
-    """The netlist itself is malformed: missing drivers, loops, bad widths."""
+    """Malformed netlist: missing drivers, loops, bad widths."""
 
 
 def where(src: str | None) -> str:
-    """Format a Yosys `src` attribute for an error message."""
+    """Format a Yosys `src` attribute for messages."""
     return f" (at {src})" if src else ""

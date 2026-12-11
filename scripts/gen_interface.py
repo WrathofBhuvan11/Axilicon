@@ -1,18 +1,13 @@
-"""Generate lce/cell_interface.json mechanically. Nothing in it is typed by hand.
+"""Generate lce/cell_interface.json. Nothing in it is written by hand.
 
     python3 scripts/gen_interface.py [/usr/share/yosys/simlib.v]
 
-Sources, all read as data:
-  * Yosys simlib.v       : each cell's parameters (order, default) and ports
-                           (order, direction, width expression).
-  * lean/Hw/Cells.lean   : which cells have a Lean definition, whether that
-                           definition takes an `X_UNDEF` free value or an
-                           equality proof `_h : P = Q`, which parameters are
-                           `Bool`, which input ports are edge ports (`X_OLD X`),
-                           and which outputs are passed in as current state.
-  * CELLS.md             : each cell's status and note, for refusal messages.
+From simlib.v: each cell's parameters (order, default) and ports (order,
+direction, width). From lean/Hw/Cells.lean: which cells have a definition,
+X_UNDEF or `_h : P = Q` arguments, Bool parameters, edge ports (`X_OLD X`),
+and state outputs. From CELLS.md: status notes for refusal messages.
 
-The engine only reads the JSON, so it runs without access to simlib.v.
+The engine reads only the JSON, so it doesn't need simlib.v at run time.
 """
 
 from __future__ import annotations
@@ -31,7 +26,7 @@ def parse_simlib(text: str) -> dict:
     for m in re.finditer(r"^module \\(\$\w+)\s*\(([^)]*)\);(.*?)^endmodule", text, re.S | re.M):
         name, portlist, body = m.group(1), m.group(2), m.group(3)
         ports = [p.strip() for p in portlist.split(",") if p.strip()]
-        # top-level parameters only: stop at the first generate/always/function/assign/initial block
+        # top-level parameters only: stop at the first generate/always/function/assign/initial
         head = re.split(r"^\s*(generate|always|function|assign|initial|integer|genvar|wire|reg\b|localparam|`define|\\\$)",
                         body, maxsplit=1, flags=re.M)[0]
         params = [(p, d.strip()) for p, d in re.findall(r"^\s*parameter\s+(?:\[[^\]]*\]\s*)?(\w+)\s*=\s*([^;]+);", head, re.M)]
@@ -53,7 +48,7 @@ def parse_simlib(text: str) -> dict:
 
 
 def parse_lean(text: str) -> dict:
-    """Signature facts for every `def` in namespace Hw.Cells that matches a cell."""
+    """Signature facts for each Hw.Cells `def` that matches a cell."""
     out = {}
     for m in re.finditer(r"^def (\w+)\s*(.*?):=", text, re.S | re.M):
         name, sig = m.group(1), m.group(2)
@@ -74,9 +69,8 @@ def parse_lean(text: str) -> dict:
 
 
 def signature_roles(cell: dict, lean: dict) -> dict:
-    """Read each argument's role off the Lean signature (names only, no semantics):
-    Bool parameters; edge ports (passed as `X_OLD X`); outputs passed in as the
-    current state (`Q` of a flip-flop)."""
+    """Argument roles from the Lean signature, by name only: Bool parameters,
+    edge ports (`X_OLD X`), and outputs passed in as current state."""
     args, bools = lean.pop("_args"), lean.pop("_bools")
     ins = [p["name"] for p in cell["ports"] if p["dir"] == "input"]
     outs = [p["name"] for p in cell["ports"] if p["dir"] == "output"]
@@ -108,7 +102,7 @@ def main() -> None:
             c.update({"lean": None, "x_undef": False, "requires_equal": None,
                       "bool_params": [], "edge_ports": [], "state_ports": []})
         c.update(md.get(name, {"status": "unclassified", "note": ""}))
-    helpers = sorted(n[1:] for n in lean if n not in cells)  # Lean defs that are not cells
+    helpers = sorted(n[1:] for n in lean if n not in cells)  # non-cell defs
     print(f"Lean helpers (not cells): {helpers}")
     doc = {
         "generated_by": "scripts/gen_interface.py (do not edit)",
@@ -123,8 +117,8 @@ def main() -> None:
     n_lean = sum(1 for c in cells.values() if c["lean"])
     print(f"wrote {out}: {len(cells)} cells from simlib, {n_lean} with a Lean definition")
 
-    # Tag every Hw.Cells definition (cells and helpers) for `simp only [hw_unfold]`,
-    # so generated proofs unfold whichever cells a netlist uses without naming them.
+    # Tag every Hw.Cells def `hw_unfold` so proofs can unfold whatever cells a
+    # netlist uses.
     cells_lean = (ROOT / "lean" / "Hw" / "Cells.lean").read_text(encoding="utf-8")
     names = re.findall(r"^(?:@\[[^\]]*\]\s*)?(?:def|abbrev)\s+(\w+)", cells_lean, re.M)
     tag = ROOT / "lean" / "Hw" / "CellsUnfold.lean"

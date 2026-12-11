@@ -1,30 +1,19 @@
 #!/usr/bin/env bash
-# Build the Lean models of every chip in chip_datasets/:
-#   RTL level  (Lean R) into lean_chip_engine/build/datasets/rtl/<chip>/
-#   gate level (Lean G) into lean_chip_engine/build/datasets/gates/<chip>/
-# A batch check that the engine accepts every chip (scratch output, not kept). The
-# models the proofs use live in chip_datasets/<chip>/rtl_lean/, and the netlist each
-# R comes from in chip_datasets/<chip>/netlist/.
+# Batch-build R and G for every chip in chip_datasets/, to check the engine
+# accepts them all. Output is scratch (build/datasets/{rtl,gates}/<chip>/); the
+# models proofs use live in chip_datasets/<chip>/rtl_lean/.
 #
 #   scripts/build_datasets.sh                      # both levels, all chips
-#   scripts/build_datasets.sh --rtl picorv32       # RTL level, one chip
-#   scripts/build_datasets.sh --gates              # gate level, all chips
-#   LEAN_CHECK=0 scripts/build_datasets.sh ...     # skip the Lean type-check (and lockstep)
+#   scripts/build_datasets.sh --rtl picorv32       # RTL only, one chip
+#   scripts/build_datasets.sh --gates              # gates only, all chips
+#   LEAN_CHECK=0 scripts/build_datasets.sh ...     # skip Lean check and lockstep
 #
-# RTL level, per chip: Yosys (scripts/elaborate.sh) -> <chip>.json, then the
-# Lean Chip Engine -> <Chip>.lean, a Lean type-check, and a lockstep run against
-# a simulation of the same netlist.
-# Gate level, per chip: LibreLane synthesis (chip_datasets/librelane/<chip>/config.json,
-# `--to Yosys.Synthesis`) -> <top>.nl.v, then scripts/gates_from_netlist.sh (Yosys
-# reads the netlist with the Liberty cell interfaces) -> <chip>_gates.json, then the
-# same engine -> <Chip>Gates.lean (namespace Dut.<Chip>Gates) and manifest.json (the
-# port and field map gen_proof2.py reads), and a Lean type-check.
-# Everything each step prints goes to <chip>/build.log, and each level's STATUS.md
-# gets one row per chip. A chip the engine refuses gets no .lean file: fail-closed.
+# R: elaborate.sh, engine, Lean type-check, lockstep. G: LibreLane synthesis,
+# gates_from_netlist.sh, engine, Lean type-check. Logs go to <chip>/build.log
+# and a STATUS.md row per chip; a refused chip gets no .lean file.
 #
-# Python: $PYTHON if set; else conda's python.exe ($CONDA_PREFIX) if present;
-# else python3. LibreLane: the clone in $LIBRELANE (default ../librelane), run
-# through its nix-shell.
+# Python: $PYTHON, else conda's python.exe, else python3. LibreLane: the clone
+# in $LIBRELANE (default ../librelane), via its nix-shell.
 set -uo pipefail
 
 ENGINE=$(cd "$(dirname "$0")/.." && pwd)
@@ -39,17 +28,15 @@ case "${1:-}" in
   --gates) DO_RTL=0; shift ;;
 esac
 
-# name | Yosys top module | Verilog files | CHPARAM overrides | prep function (optional)
-# Files are relative to chip_datasets/, or to the folder a prep function sets in YOSYS_CWD.
+# name | top | Verilog files | CHPARAM | prep function (optional)
+# Paths are relative to chip_datasets/ or to YOSYS_CWD set by a prep function.
 CHIPS=(
   "afifo|afifo|wb2axip/rtl/afifo.v||"
   "axilxbar|axilxbar|wb2axip/rtl/axilxbar.v wb2axip/rtl/skidbuffer.v wb2axip/rtl/addrdecode.v||"
   "picorv32|picorv32|picorv32/picorv32.v||"
-  # Tiny Tapeout 330: 2x2 int8 systolic-array TPU (sky130); file list from its info.yaml
+  # Tiny Tapeout 330: 2x2 int8 systolic TPU (sky130); files from its info.yaml
   "tpu|tt_um_tpu|ECE298A-TPU/src/tpu.v ECE298A-TPU/src/systolic_array_2x2.v ECE298A-TPU/src/PE.v ECE298A-TPU/src/memory.v ECE298A-TPU/src/control_unit.v ECE298A-TPU/src/mmu_feeder.v ECE298A-TPU/src/delay_cell.v||"
 )
-# A prep function (5th field) can generate sources first and set YOSYS_CWD.
-# No chip needs one at the moment.
 
 # ---------------------------------------------------------------- python
 if [ -n "${PYTHON:-}" ]; then
@@ -59,7 +46,7 @@ elif [ -n "${CONDA_PREFIX:-}" ] && [ -x "$CONDA_PREFIX/python.exe" ]; then
 else
   PY=python3
 fi
-# Windows Python needs Windows paths; a new file's path is built from its folder.
+# Windows Python needs Windows paths.
 topath() {
   if [[ $PY == *.exe ]]; then
     printf '%s\\%s' "$(wslpath -w "$(dirname "$1")")" "$(basename "$1")"
@@ -69,7 +56,7 @@ topath() {
 }
 
 # ---------------------------------------------------------------- build
-# Lean, to type-check each generated model against lean/Hw (built first).
+# Build lean/Hw first; each model is type-checked against it.
 [ -f "$HOME/.elan/env" ] && . "$HOME/.elan/env"
 LAKE=$(command -v lake || true)
 [ "$LEAN_CHECK" = 0 ] && LAKE=""
@@ -112,8 +99,8 @@ for entry in "${CHIPS[@]}"; do
   else
     printf '%-10s yosys ... ' "$name"
   fi
-  # Run from chip_datasets/ (or the prep folder) with relative file names, so
-  # source locations read "picorv32/picorv32.v:1245", not a machine-specific path.
+  # Relative file names keep source locations machine-independent
+  # ("picorv32/picorv32.v:1245").
   # shellcheck disable=SC2086  # $files is a space-separated list on purpose
   if ! (cd "$YOSYS_CWD" && CHPARAM="$chparam" "$ENGINE/scripts/elaborate.sh" "$top" "$json" $files) >> "$log" 2>&1; then
     echo "FAILED (see $log)"
@@ -126,14 +113,14 @@ for entry in "${CHIPS[@]}"; do
   rc=$?
   cells=$(grep -m1 -o 'cells: [0-9]*' "$log" | grep -o '[0-9]*' || echo "?")
   if [ $rc -eq 0 ]; then
-    # A model only counts as built if Lean accepts it.
+    # Built only if Lean accepts it.
     if [ -n "$LAKE" ]; then
       printf 'lean ... '
       start=$(date +%s)
       if (cd "$ENGINE/lean" && "$LAKE" env lean "$lean") >> "$log" 2>&1; then
         secs=$(( $(date +%s) - start ))
         echo "# lean: type-checked in ${secs} s" >> "$log"
-        # Lockstep: the model against a simulation of the same netlist (scripts/lockstep.py).
+    # Lockstep against a simulation of the same netlist.
         printf 'lockstep ... '
         /usr/bin/python3 "$ENGINE/scripts/lockstep.py" "$json" --name "$name" \
           --steps "${LOCKSTEP_STEPS:-300}" >> "$log" 2>&1
@@ -176,7 +163,6 @@ if [ ${#want[@]} -eq 0 ] && [ "$DO_RTL" = 1 ]; then
 fi
 
 # ---------------------------------------------------------------- gate level (Lean G)
-# LibreLane runs in its own nix-shell; the engine and Lean run here as for the RTL level.
 librelane_synth() {  # config.json -> runs/silean_synth/final/nl/<top>.nl.v
   [ -n "$LIBRELANE" ] || { echo "LibreLane clone not found (set LIBRELANE)"; return 1; }
   # shellcheck disable=SC1091
@@ -222,7 +208,7 @@ for entry in "${CHIPS[@]}"; do
   stdcells=$(grep -oE '^\s*[a-z0-9_]+__[a-z0-9_]+ ' "$nl" | wc -l)
 
   printf 'engine ... '
-  # build/gates/dataset_<chip>/ keeps the engine's working files apart from the Proof 2 ones.
+  # Separate folder from the Proof 2 working files.
   "$ENGINE/scripts/gates_from_netlist.sh" "dataset_$name" "$top" "$ns" "$nl" >> "$log" 2>&1
   rc=$?
   W=$ENGINE/build/gates/dataset_$name

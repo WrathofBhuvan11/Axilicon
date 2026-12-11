@@ -1,18 +1,13 @@
-"""Structural cell emission: a Yosys cell becomes a call to its `Hw.Cells` definition.
+"""Emit a Yosys cell as a call to its Hw.Cells definition.
 
-There are no cell semantics in this file. Everything it knows about a cell
-comes from `cell_interface.json`, which `scripts/gen_interface.py` generates
-mechanically from Yosys's `simlib.v` (parameters, ports, width expressions) and
-from `lean/Hw/Cells.lean` (which cells have a definition, and whether it takes a
-free `X_UNDEF` value or an equality proof). What a cell *does* is defined once,
-in Lean, by `Hw.Cells`.
+No cell semantics live here; they are in lean/Hw/Cells.lean. This file only
+reads cell_interface.json (made by scripts/gen_interface.py from simlib.v and
+Cells.lean) to get parameter and port order, Bool parameters, and whether a
+cell takes an X_UNDEF value or an `rfl` width proof.
 
-A call is: `Hw.Cells.<cell> <parameters in simlib order> <input ports in simlib
-port order> [X_UNDEF] [rfl]`. Parameters whose Lean type is `Bool` (listed in
-the interface) are written `true`/`false`, all others as numbers; a parameter
-missing from the netlist takes simlib's default. A storage cell's call
-(`storage_call`) also passes each edge port's value before the event and the
-current value of its state output, as its Lean signature says.
+Call shape: `Hw.Cells.<cell> <params> <inputs> [X_UNDEF] [rfl]`. Missing
+parameters take simlib's default. Storage cells also get each edge port's old
+value and the current state output.
 """
 
 from __future__ import annotations
@@ -27,7 +22,7 @@ from typing import Protocol
 from .errors import NetlistError, UnsupportedError, where
 from .netlist import Bit, Cell
 
-# Memories are mapped by lce/memory.py and Hw/Mem.lean, not by a Hw.Cells call.
+# Memories go through lce/memory.py instead.
 MEMORY_CELLS = {"$mem_v2"}
 
 
@@ -35,14 +30,13 @@ class Sig(Protocol):
     def __call__(self, bits: list[Bit]) -> str: ...
 
     def oracle(self, cell: Cell, width: int) -> str:
-        """Lean name of a fresh unconstrained input standing for an `x` result of `cell`."""
+        """Name of the free input that stands for an `x` result of `cell`."""
         ...
 
 
 @lru_cache(maxsize=1)
 def interface() -> dict:
-    """The Yosys cell table (`cell_interface.json`, from simlib) merged with every
-    standard-cell table (`lib_*.json`, generated from Liberty by gen_liberty.py)."""
+    """simlib's cell table merged with every lib_*.json standard-cell table."""
     here = Path(__file__).parent
     doc = json.loads((here / "cell_interface.json").read_text(encoding="utf-8"))
     for lib in sorted(here.glob("lib_*.json")):
@@ -57,7 +51,7 @@ def info(cell_type: str) -> dict | None:
 
 
 def _verilog_int(text: str) -> int | None:
-    """A simlib parameter default such as `0`, `1'b1`, `4'b0000`; None if not an integer."""
+    """Parse a simlib default like `0` or `4'b0000`; None if not an integer."""
     text = text.strip()
     if re.fullmatch(r"-?\d+", text):
         return int(text)
@@ -68,7 +62,7 @@ def _verilog_int(text: str) -> int | None:
 
 
 def param_values(cell: Cell) -> dict[str, int]:
-    """Every simlib parameter of the cell, as an integer (netlist value or simlib default)."""
+    """All simlib parameters of the cell as integers, defaults filled in."""
     out = {}
     for p in info(cell.type)["params"]:
         raw = cell.params.get(p["name"])
@@ -85,7 +79,7 @@ _ALLOWED = (ast.Expression, ast.BinOp, ast.UnaryOp, ast.Constant, ast.Name, ast.
 
 
 def eval_width_expr(expr: str, params: dict[str, int]) -> int:
-    """Evaluate a simlib range bound like `(WIDTH << S_WIDTH)-1` (integers only)."""
+    """Evaluate a simlib range bound like `(WIDTH << S_WIDTH)-1`."""
     tree = ast.parse(expr.replace("<<", " << ").replace(">>", " >> "), mode="eval")
     for node in ast.walk(tree):
         if not isinstance(node, _ALLOWED):
@@ -106,9 +100,8 @@ def outputs(cell_type: str) -> list[str]:
 
 
 def buffer_kind(cell: Cell) -> str | None:
-    """'buf' or 'inv' when the cell's single output is exactly its single input or the
-    negation of it, 1 bit wide; otherwise None. Decided from the cell's documented
-    function only: simlib `$pos`/`$not`, or the Liberty `function` of a library cell."""
+    """'buf' or 'inv' for a 1-bit cell whose output is its input or its negation,
+    judged from simlib ($pos, $not) or the Liberty function; else None."""
     i = info(cell.type)
     if i is None:
         return None
@@ -116,8 +109,7 @@ def buffer_kind(cell: Cell) -> str | None:
     if len(ins) != 1 or len(outs) != 1:
         return None
     if cell.type in ("$pos", "$not", "$logic_not"):
-        # simlib: $pos Y = A, $not Y = ~A, $logic_not Y = !A. At 1 bit in and out,
-        # !A and ~A are the same function, so a 1-bit $logic_not is an inverter.
+        # $pos is A, $not is ~A, $logic_not is !A; at 1 bit, !A == ~A.
         pv = param_values(cell)
         if pv.get("A_WIDTH") != 1 or pv.get("Y_WIDTH") != 1:
             return None
@@ -137,14 +129,12 @@ def buffer_kind(cell: Cell) -> str | None:
 
 
 def classify(cell: Cell) -> str:
-    """'memory', 'flop' (edge-triggered storage cell), 'comb' (combinational Hw.Cells
-    definition) or 'drop' (no outputs); otherwise refuse."""
+    """'memory', 'flop', 'comb' or 'drop' (no outputs); anything else is refused."""
     if cell.type in MEMORY_CELLS:
         return "memory"
     i = info(cell.type)
     if i is None and not cell.type.startswith("$") and not any(cell.conns.values()):
-        # A physical-only cell (fill, tap) that no cell library describes and that
-        # connects to no net: it can neither read nor drive a signal.
+        # Fill or tap cell: no library entry and no connections.
         return "drop"
     if i is None:
         if not cell.type.startswith("$"):
@@ -154,9 +144,8 @@ def classify(cell: Cell) -> str:
     if not outputs(cell.type):
         return "drop"
     if i["state_ports"] and not i["edge_ports"]:
-        # A latch (`always @*`): transcribed in Hw.Cells and validated, but it reacts
-        # to every input change and feeds back into logic, and when several of its
-        # inputs change at once simlib's result depends on simulator order.
+        # Latches are modeled in Hw.Cells, but simlib's result depends on
+        # simulator order when several inputs change at once.
         note = f" ({i['note']})" if i["note"] else ""
         raise UnsupportedError(
             f"cell {cell.name}: {cell.type} is refused: a latch needs combinational feedback, "
@@ -182,7 +171,7 @@ def classify(cell: Cell) -> str:
 
 
 def check_widths(cell: Cell) -> None:
-    """Every connection must have the width simlib's range expression gives."""
+    """Check every connection width against simlib's range expression."""
     pv = param_values(cell)
     for port in info(cell.type)["ports"]:
         want = port_width(cell, port, pv)
@@ -198,7 +187,7 @@ def output_widths(cell: Cell) -> dict[str, int]:
 
 
 def param_args(cell: Cell) -> list[str]:
-    """Parameters in simlib order: `true`/`false` where the Lean type is Bool, else numbers."""
+    """Parameters in simlib order, Bool ones as `true`/`false`."""
     i = info(cell.type)
     pv = param_values(cell)
     args = []
@@ -214,10 +203,8 @@ def param_args(cell: Cell) -> list[str]:
 
 
 def storage_call(cell: Cell, sig: Sig, edge_old: Sig, edge_new: Sig, state: dict[str, str]) -> str:
-    """A storage cell's Hw.Cells call for one event: parameters, then each input port
-    in simlib order (an edge port as its value before the event, `edge_old`, then
-    after, `edge_new`; any other port through `sig`), then the current value of
-    each state output (`state[port]`)."""
+    """Hw.Cells call for a storage cell on one event: parameters, inputs (edge
+    ports as old then new value), then the current state outputs."""
     i = info(cell.type)
     check_widths(cell)
     args = param_args(cell)
@@ -232,7 +219,7 @@ def storage_call(cell: Cell, sig: Sig, edge_old: Sig, edge_new: Sig, state: dict
 
 
 def call(cell: Cell, sig: Sig) -> str:
-    """The Lean expression for the cell: its Hw.Cells definition applied to parameters and inputs."""
+    """The cell's Hw.Cells call."""
     i = info(cell.type)
     args = param_args(cell)
     args += [f"({sig(cell.conn(name))})" for name in inputs(cell.type)]
@@ -245,7 +232,7 @@ def call(cell: Cell, sig: Sig) -> str:
 
 
 def projection(index: int, count: int) -> str:
-    """Lean projection for output `index` of a cell returning a `count`-tuple."""
+    """Projection for output `index` of a `count`-tuple."""
     if count == 1:
         return ""
     return ".2" * index + (".1" if index < count - 1 else "")

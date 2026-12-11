@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# A gate netlist made elsewhere (LibreLane: runs/<tag>/final/nl/<top>.nl.v) -> Lean gate model.
+# Gate netlist (e.g. LibreLane final/nl/<top>.nl.v) -> Lean gate model.
 #   scripts/gates_from_netlist.sh NAME TOP NAMESPACE NETLIST.v
-# Writes build/gates/NAME/{NAME_gates.json, Model.lean, manifest.json}; the netlist is not changed.
-# Yosys reads the cell interfaces from the Liberty file of every generated library
-# (lce/lib_*.json, "liberty_path"), so the netlist may use any of them.
+# Writes build/gates/NAME/{NAME_gates.json, Model.lean, manifest.json}. Yosys
+# reads cell interfaces from every generated library's Liberty file.
 set -uo pipefail
 ENGINE=$(cd "$(dirname "$0")/.." && pwd)
 LIBS=$(/usr/bin/python3 -I -c 'import json,sys,glob; print("; ".join("read_liberty -lib " + json.load(open(f))["liberty_path"] for f in sorted(glob.glob(sys.argv[1] + "/lce/lib_*.json"))))' "$ENGINE")

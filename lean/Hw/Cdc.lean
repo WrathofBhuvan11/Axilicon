@@ -2,28 +2,19 @@ import Hw.Mem
 
 
 /-!
-# Clock-domain crossings in generated models
+# Clock-domain crossings
 
-Verilog has no metastability: a register on one clock reads whatever value a
-register on another clock holds at that instant. Silicon can catch a bit while
-it changes. The engine models that with one fixed rule, applied to every read of
-a storage element that some other event can change (see `EVENT_MODEL.md`):
+Verilog reads another domain's register exactly; silicon can catch a bit mid-change.
+For each (source, reading event) the model keeps a shadow `old`, and the reader
+sees `capture old cur m`: per bit old or current, chosen by a free mask `m`.
 
-* the model keeps, per (source, reading event), a shadow value `old`: the
-  source as that event could last have seen it settled;
-* the reading cell sees `capture old cur m`, bit by bit the old or the current
-  value, chosen by a free mask `m` (an input of the model);
-* after the reading event the shadow becomes the settled value;
-* when a clock edge of the source changes it, `trackClk` sets the shadow to the
-  value from before this change: only the bits changing now can still be caught.
-  A bit that changed at an earlier edge of the same clock changed at least one
-  clock period before this edge, so before the reading edge, and has settled;
-* when an asynchronous control (reset, set, load) changes the source, `track`
-  keeps, per bit, the value from before the bit's own change. An asynchronous
-  event can come any time after the last clock edge, so earlier changes may still
-  be in the reading edge's window.
+* After the reading event the shadow settles to the current value.
+* A clock edge of the source that changes it: `trackClk` sets the shadow to the
+  value before this change. Older changes happened a full period earlier and settled.
+* An async control (reset, set, load): `track` keeps, per bit, the value before
+  that bit's own change, since earlier changes may still be in the window.
 
-With every mask all ones the reads are exactly the plain Verilog values.
+All-ones masks give plain Verilog values. See `EVENT_MODEL.md`.
 -/
 
 namespace Hw
@@ -31,15 +22,14 @@ namespace Hw
 /-- Per bit: `old` where `m` is 0, `cur` where `m` is 1. -/
 def capture (old cur m : BitVec w) : BitVec w := (old &&& ~~~m) ||| (cur &&& m)
 
-/-- Shadow update when the source goes from `cur` to `next`: the bits that change
-now keep their value from before the change; the others keep the old shadow. -/
+/-- Shadow update for `cur → next`: changing bits keep their old value, others
+keep the old shadow. -/
 def track (old cur next : BitVec w) : BitVec w :=
   let ch := cur ^^^ next
   (old &&& ~~~ch) ||| (cur &&& ch)
 
-/-- Shadow update when a clock edge of the source moves it from `cur` to `next`:
-if anything changes, the shadow becomes `cur` (only the bits changing now keep a
-choice); if nothing changes, the shadow stays. -/
+/-- Shadow update on a clock edge of the source: `cur` if anything changes, else
+unchanged. -/
 def trackClk (old cur next : BitVec w) : BitVec w :=
   if cur = next then old else cur
 
@@ -51,8 +41,7 @@ def Mem.capture (old cur m : Mem n w) : Mem n w :=
 def Mem.track (old cur next : Mem n w) : Mem n w :=
   Vector.ofFn fun k => Hw.track old[k] cur[k] next[k]
 
-/-- `trackClk` for a memory: a write edge that changes any word settles every
-earlier write (same argument as for a register). -/
+/-- `trackClk` for a memory: a write edge that changes any word settles the rest. -/
 def Mem.trackClk (old cur next : Mem n w) : Mem n w :=
   if cur = next then old else cur
 

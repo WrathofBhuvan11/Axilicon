@@ -3,19 +3,11 @@ import Spec.Trace
 /-!
 # `Spec.Lift`: from one event to every run
 
-The one proof principle behind every monitored property. Pick a relation `J`
-between the monitor's state and the model's state. If, from related states, every
-event of the model has a monitor successor that fails no enforced check and is
-related to the model's next state, and if the monitor's initial state is related to
-every model state, then every run passes (`Spec.Always`).
-
-* A *local* property (one that follows from a single event of the model, from any
-  state) takes `J` true everywhere.
-* A scoreboard property takes as `J` the invariant that ties the scoreboard to the
-  model's registers; finding that invariant is the proof's real work.
-
-The environment assumptions are not used here; properties that need them take
-them into `J` through a lemma of their own.
+Pick a relation `J` between monitor state and model state. If every model event from
+related states has a monitor successor that fails no enforced check and is related
+again, and the monitor's start state is related to every model state, every run
+passes (`Spec.Always`). Local properties take `J` true; scoreboard properties take
+the invariant tying the scoreboard to the registers, which is the real work.
 -/
 
 namespace Spec
@@ -65,7 +57,7 @@ theorem mem_next (hbeq : ∀ a b, m.beq a b = true → a = b) (enf : C → Bool)
   rw [List.mem_filterMap]
   exact ⟨(t, cs), hp, by simp [hcs]⟩
 
-/-- Candidates survive a whole run when a related successor exists at every event. -/
+/-- Candidates survive a run when a related successor exists at every event. -/
 theorem after_inv (hbeq : ∀ a b, m.beq a b = true → a = b) (enf : C → Bool)
     (M : Hw.Model) (obs : M.State → M.Event → M.Input → V) (J : m.St → M.State → Prop)
     (hstep : ∀ st s e i, J st s →
@@ -98,7 +90,7 @@ end Monitor
     (t, ds) ∈ det s cs ↔ t = s ∧ ds = cs := by
   simp [det]
 
-/-- The proof principle (see the module header). -/
+/-- The proof principle. -/
 theorem always_of_inv {V C A : Type} (M : Hw.Model) (obs : M.State → M.Event → M.Input → V)
     (env : Monitor V A) (mon : Monitor V C) (enf : C → Bool)
     (hbeq : ∀ a b, mon.beq a b = true → a = b) (J : mon.St → M.State → Prop)
@@ -113,8 +105,7 @@ theorem always_of_inv {V C A : Type} (M : Hw.Model) (obs : M.State → M.Event �
   | nil => rw [hx] at ht; simp at ht
   | cons _ _ => rfl
 
-/-- A local property: every monitor step on a view the model can produce has a
-successor that fails no enforced check. -/
+/-- Local property: every monitor step on a reachable view has a passing successor. -/
 theorem always_of_local {V C A : Type} (M : Hw.Model) (obs : M.State → M.Event → M.Input → V)
     (env : Monitor V A) (mon : Monitor V C) (enf : C → Bool)
     (hbeq : ∀ a b, mon.beq a b = true → a = b)
@@ -125,12 +116,10 @@ theorem always_of_local {V C A : Type} (M : Hw.Model) (obs : M.State → M.Event
       obtain ⟨t, cs, h1, h2⟩ := hstep st s e i
       exact ⟨t, cs, h1, h2, trivial⟩)
 
-/-! ## Invariants that use the environment assumptions
+/-! ## Invariants that need the environment
 
-Some invariants hold only on runs the environment accepts (for example, a
-synchronizer is clean only once its clock has ticked during reset). Then `J` also
-relates the environment monitor's state, and the step only has to be shown for
-environment steps that fail no assumption. -/
+Some invariants hold only on runs the environment accepts. Then `J` also covers the
+environment monitor, and only accepted steps need checking. -/
 
 namespace Monitor
 
@@ -158,8 +147,7 @@ theorem mem_of_mem_dedup (l : List m.St) (a : m.St) (h : a ∈ m.dedup l) : a �
   · simp at h1
   · exact h1
 
-/-- A candidate after one step comes from some candidate before it, by a step that
-fails no enforced check. -/
+/-- A candidate after one step comes from a candidate before it. -/
 theorem of_mem_next (enf : C → Bool) (ss : List m.St) (v : V) (t : m.St) (h : t ∈ m.next enf ss v) :
     ∃ st ∈ ss, ∃ cs, (t, cs) ∈ m.step st v ∧ cs.any enf = false := by
   unfold Monitor.next at h
@@ -185,9 +173,7 @@ theorem after_nil (enf : C → Bool) : ∀ (tr : List V), m.after enf [] tr = []
 
 end Monitor
 
-/-- `always_of_inv` with the environment monitor's state in the invariant: from related
-states, every event that the environment accepts (its step fails no assumption) has a
-monitor successor that fails no enforced check and is related again. -/
+/-- `always_of_inv` with the environment monitor in the invariant. -/
 theorem always_of_inv_env {V C A : Type} (M : Hw.Model) (obs : M.State → M.Event → M.Input → V)
     (env : Monitor V A) (mon : Monitor V C) (enf : C → Bool)
     (hbeq : ∀ a b, mon.beq a b = true → a = b) (J : env.St → mon.St → M.State → Prop)

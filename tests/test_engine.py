@@ -1,4 +1,4 @@
-"""Unit tests for the Lean Chip Engine.  Run:  python3 -m unittest discover tests"""
+"""Engine unit tests:  python3 -m unittest discover tests"""
 
 from __future__ import annotations
 
@@ -38,18 +38,18 @@ class CounterTests(unittest.TestCase):
         self.assertNotIn("clk :", out.split("structure Input")[1].split("structure State")[0])
         self.assertIn("inductive Event where\n  | clk", out)
         self.assertIn("| .clk => on_clk s i", out)
-        # every cell is a plain call: simlib parameters, then input ports in simlib port order
+        # plain calls: simlib parameters, then inputs in port order
         self.assertIn("import Hw.Cells", out)
         self.assertIn("let add_1 : BitVec 32 := Hw.Cells.add false false 4 32 32 (s.q) "
                       "(0b0000000000000000000000000000000" "1#32)", out)
         self.assertIn("let mux_1 : BitVec 4 := Hw.Cells.mux 4 (s.q) (add_1.extractLsb' 0 4) (i.en)", out)
         self.assertIn("let mux_2 : BitVec 4 := Hw.Cells.mux 4 (mux_1) (0b0000#4) (i.rst)", out)
-        # the flip-flop is its Hw.Cells definition, given the clock level before and after the toggle
+        # the flop gets the clock level before and after the toggle
         self.assertIn("let q_next : BitVec 4 := Hw.Cells.dff 4 true (s.clk) ((~~~s.clk)) (mux_2) (s.q)", out)
         self.assertIn("-- $add  counter.v:10.25-10.30", out)
 
     def test_no_semantics_in_python(self) -> None:
-        """The engine's Lean output contains no operators of its own, only Hw.Cells calls."""
+        """Output has no operators of its own, only Hw.Cells calls."""
         out = compile_dict(counter_json()).split("def on_clk")[1].split("def step")[0]
         for op in ("setWidth", " + ", "if ", "&&&", "|||"):
             self.assertNotIn(op, out)
@@ -69,12 +69,12 @@ def pmux_json() -> dict:
 
 
 class PmuxTests(unittest.TestCase):
-    """$pmux must follow simlib exactly; the x case is a free input, never a chosen value."""
+    """$pmux follows simlib; the x case is a free input."""
 
     def test_x_case_is_an_oracle_input(self) -> None:
         out = compile_dict(pmux_json())
-        self.assertIn("x_pmux_1 : BitVec 4", out)            # declared as an Input field
-        # Hw.Cells.pmux WIDTH S_WIDTH A B S X_UNDEF: the free value is passed, never chosen
+        self.assertIn("x_pmux_1 : BitVec 4", out)
+        # the free value is passed to Hw.Cells.pmux, not chosen
         self.assertIn("Hw.Cells.pmux 4 2 (s.q) ((0b0000#4) ++ (add_1.extractLsb' 0 4)) "
                       "((i.rst) ++ (i.en)) i.x_pmux_1", out)
         self.assertIn("Undefined values: 1 `x_` input(s)", out)
@@ -121,7 +121,7 @@ class FailClosedTests(unittest.TestCase):
         self.assertStops(d, "flatten the design first")
 
     def test_async_reset_on_its_own_data_is_a_race(self) -> None:
-        # rst becomes the async reset but also feeds the register's data: Verilog race
+        # rst is the async reset and also feeds the data: a race
         d = counter_json()
         c = cells(d)["$procdff$9"]
         c["type"] = "$adff"
@@ -200,16 +200,16 @@ class EventModelTests(unittest.TestCase):
         out = compile_dict(d)
         self.assertIn("inductive Event where\n  | clk\n  | clk2", out)
         self.assertIn("import Hw.Cdc", out)
-        self.assertIn("old_q_clk2 : BitVec 4", out)              # shadow: q as clk2 last saw it settled
-        self.assertIn("Hw.capture s.old_q_clk2 s.q i.m_clk2_", out)  # old or new per bit, free mask
-        # clk (q's own clock) changes q: tracked with trackClk, in the shadow's own definition
+        self.assertIn("old_q_clk2 : BitVec 4", out)
+        self.assertIn("Hw.capture s.old_q_clk2 s.q i.m_clk2_", out)  # old or new per bit
+        # q changes on its own clock: tracked with trackClk
         self.assertIn("old_q_clk2 := nx_clk__old_q_clk2 s i", out)
         self.assertRegex(out, r"def nx_clk__old_q_clk2 [^\n]*\n(?:  [^\n]*\n)*  Hw\.trackClk s\.old_q_clk2 s\.q \(q_next\)\n")
-        self.assertNotIn("old_q_clk ", out)                       # q read on its own clock: no crossing
+        self.assertNotIn("old_q_clk ", out)                       # own clock: no crossing
 
     def test_crossing_source_with_async_reset(self) -> None:
-        # q has a clock and an async reset; clk2 reads q. A clock edge that changes q
-        # settles earlier changes (trackClk); the async reset does not (track, per bit).
+        # q has a clock and an async reset, clk2 reads it. A clock edge settles
+        # earlier changes (trackClk); the reset does not (track).
         d = counter_json()
         m = d["modules"]["counter"]
         m["ports"]["clk2"] = {"direction": "input", "bits": [100]}
@@ -232,15 +232,15 @@ class EventModelTests(unittest.TestCase):
 
 
 class XConstantTests(unittest.TestCase):
-    """An `x` constant is undefined in Yosys: it must become a free input, never a value."""
+    """An `x` constant becomes a free input, never a value."""
 
     def test_x_bits_become_a_free_input(self) -> None:
         d = counter_json()
         cells(d)["$procmux$7"]["connections"]["B"] = ["x", "x", "0", "0"]
         out = compile_dict(d)
         self.assertIn("x_mux_2 : BitVec 2", out)              # one field for the 2-bit x run
-        self.assertIn("(0b00#2) ++ (i.x_mux_2)", out)         # used exactly where the x bits were
-        self.assertNotIn("0b0000#4", out)                     # no value chosen for them
+        self.assertIn("(0b00#2) ++ (i.x_mux_2)", out)
+        self.assertNotIn("0b0000#4", out)
 
     def test_separate_x_runs_are_independent(self) -> None:
         d = counter_json()
@@ -251,10 +251,10 @@ class XConstantTests(unittest.TestCase):
 
 
 def mem_module(nwr: int = 1, rd_clocked: bool = False, abits: int = 3, size: int = 8, **over) -> dict:
-    """A one-memory module (8 bits wide): clk, write ports (we_j, wa_j, wd_j), read address ra, output q.
+    """One-memory module, 8 bits wide.
 
-    Net ids: clk=2; write port j uses we=10+j, wa=[20+3j..], wd=[40+8j..]; ra=[60..]; q=[80..87].
-    Keyword overrides replace parameters (ints) or connections (lists, keys like "RD_ARST").
+    Nets: clk=2; write port j has we=10+j, wa=[20+3j..], wd=[40+8j..]; ra=[60..];
+    q=[80..87]. Keyword args override parameters (ints) or connections (lists).
     """
     ports = {"clk": {"direction": "input", "bits": [2]}}
     wr_en, wr_addr, wr_data, wr_clk = [], [], [], []
@@ -288,7 +288,7 @@ def mem_module(nwr: int = 1, rd_clocked: bool = False, abits: int = 3, size: int
 
 
 class MemoryTests(unittest.TestCase):
-    """$mem_v2 follows simlib exactly; x cases are free inputs; undefined cases are refused."""
+    """$mem_v2 follows simlib; x cases are free inputs; undefined cases are refused."""
 
     def assertStops(self, data: dict, *fragments: str) -> None:
         with self.assertRaises(EngineError) as cm:
@@ -300,13 +300,13 @@ class MemoryTests(unittest.TestCase):
         out = compile_dict(mem_module())
         self.assertIn("import Hw.Mem", out)
         self.assertIn("mem : Hw.Mem 8 8", out)
-        self.assertIn("Hw.Mem.read s.mem (i.ra) (Hw.inRange _ (by decide))", out)     # current contents
+        self.assertIn("Hw.Mem.read s.mem (i.ra) (Hw.inRange _ (by decide))", out)
         self.assertIn("Hw.Mem.write s.mem (i.wa0) (Hw.inRange _ (by decide)) (i.wd0)", out)
 
     def test_clocked_transparent_read(self) -> None:
         out = compile_dict(mem_module(rd_clocked=True, RD_TRANSPARENCY_MASK=1))
         self.assertIn("q : BitVec 8", out.split("structure State")[1].split("structure Output")[0])
-        self.assertIn("Hw.bypass (Hw.Mem.read s.mem (i.ra)", out)                      # old value, then new bits
+        self.assertIn("Hw.bypass (Hw.Mem.read s.mem (i.ra)", out)
         self.assertIn("transparent to write port 0", out)
 
     def test_clocked_read_without_transparency_reads_old_value(self) -> None:
@@ -365,11 +365,11 @@ class MemoryTests(unittest.TestCase):
     def test_read_in_another_clock_domain_is_a_crossing(self) -> None:
         out = compile_dict(self.second_clock())
         self.assertIn("old_mem_clk : Hw.Mem 8 8", out)
-        self.assertIn("Hw.Mem.capture s.old_mem_clk s.mem i.m_clk_q_7_mem", out)   # whole memory, per reading bit
-        self.assertIn("m_clk_q_7_mem : Hw.Mem 8 8", out)                            # a memory-shaped mask per bit
-        self.assertIn("old_mem_clk := nx_clk2__old_mem_clk s i", out)              # clk2 writes mem: tracked
+        self.assertIn("Hw.Mem.capture s.old_mem_clk s.mem i.m_clk_q_7_mem", out)
+        self.assertIn("m_clk_q_7_mem : Hw.Mem 8 8", out)                            # one mask per reading bit
+        self.assertIn("old_mem_clk := nx_clk2__old_mem_clk s i", out)              # clk2 writes mem
         self.assertRegex(out, r"def nx_clk2__old_mem_clk [^\n]*\n(?:  [^\n]*\n)*  Hw\.Mem\.trackClk s\.old_mem_clk s\.mem \(mem_next\)\n")
-        self.assertIn("old_mem_clk := s.mem", out)                                  # clk reads it: shadow settles
+        self.assertIn("old_mem_clk := s.mem", out)                                  # clk reads it
 
     def test_refuse_transparency_across_clocks(self) -> None:
         self.assertStops(self.second_clock(RD_TRANSPARENCY_MASK=1), "another clock edge")
@@ -384,10 +384,10 @@ def gate_netlist(cells_: dict, out_bits: list) -> dict:
 
 
 class OpenPinTests(unittest.TestCase):
-    """Unconnected cell pins in gate netlists: outputs are tied off, inputs refused."""
+    """Unconnected pins: outputs tied off, inputs refused."""
 
     def test_open_output_is_tied_off(self) -> None:
-        # conb_1 used only for its LO pin, as LibreLane writes tie cells.
+        # conb_1 used only for LO, as LibreLane writes tie cells.
         data = gate_netlist({"tie": {"type": "sky130_fd_sc_hd__conb_1", "parameters": {},
                                      "port_directions": {"HI": "output", "LO": "output"},
                                      "connections": {"LO": [2]}}}, [2])
@@ -404,8 +404,7 @@ class OpenPinTests(unittest.TestCase):
 
 
 def clocked_netlist(clock_cells: dict, clk_pin_net: int) -> dict:
-    """A D flip-flop (sky130 dfxtp_1) whose CLK pin is net `clk_pin_net`; input clk is net 2,
-    d is net 3, q is net 4."""
+    """sky130 dfxtp_1 whose CLK is net `clk_pin_net`; clk=2, d=3, q=4."""
     cells_ = dict(clock_cells)
     cells_["ff"] = {"type": "sky130_fd_sc_hd__dfxtp_1", "parameters": {},
                     "port_directions": {"CLK": "input", "D": "input", "Q": "output"},
@@ -424,7 +423,7 @@ def one_input(typ: str, a: int, y: int, out: str = "X") -> dict:
 
 
 class ClockTreeTests(unittest.TestCase):
-    """Clock pins reached through buffer/inverter chains (place-and-route clock trees)."""
+    """Clock pins behind buffer/inverter chains (clock trees)."""
 
     def flop_line(self, out: str) -> str:
         return next(ln for ln in out.splitlines() if "dfxtp_1 " in ln and ":=" in ln)
@@ -451,7 +450,7 @@ class ClockTreeTests(unittest.TestCase):
                             "port_directions": {}, "connections": {}}}
         out = compile_dict(clocked_netlist(cells_, 2))
         self.assertIn("sky130_fd_sc_hd__fill_1 ×1", out)
-        # an unknown module that is connected is still refused
+        # a connected unknown module is still refused
         bad = clocked_netlist({"m": {"type": "mystery_cell", "parameters": {},
                                      "port_directions": {"A": "input"}, "connections": {"A": [3]}}}, 2)
         with self.assertRaises(EngineError):
@@ -504,7 +503,7 @@ TINY_LIB = """library (tiny_tt) {
 
 
 class LibertyTests(unittest.TestCase):
-    """scripts/gen_liberty.py: library-independent rules, on a made-up library."""
+    """gen_liberty.py on a made-up library."""
 
     def setUp(self) -> None:
         self.g = _gen_liberty()
@@ -544,7 +543,7 @@ class LibertyTests(unittest.TestCase):
         self.assertNotEqual(a, b)
         timing = self.g.parse(TINY_LIB.replace("direction : input; }", "direction : input; capacitance : 0.002; }"))
         c = self.g.signature({c.args[0]: c for c in timing.sub("cell")}["zz_lib__nand2_1"])
-        self.assertEqual(a, c)  # timing attributes do not matter
+        self.assertEqual(a, c)  # timing is ignored
 
     def test_librelane_config(self) -> None:
         cfg = {"STD_CELL_LIBRARY": "zz_lib", "DEFAULT_CORNER": "nom_tt_025C",
@@ -556,7 +555,7 @@ class LibertyTests(unittest.TestCase):
             p.write_text(json.dumps(cfg), encoding="utf-8")
             r = self.g.from_librelane(str(p))
         self.assertEqual(r["lib"], "/p/zz_lib__tt.lib")
-        self.assertEqual(r["corners"], ["/p/zz_lib__ss.lib", "/p/zz_lib__tt.lib"])  # the macro's Liberty is not ours
+        self.assertEqual(r["corners"], ["/p/zz_lib__ss.lib", "/p/zz_lib__tt.lib"])  # macro Liberty excluded
         self.assertEqual(r["extra_excluded"], ["zz_lib__dl*"])
 
 

@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# Run every check of the engine and write lean_chip_engine/STATUS.md.
+# Run every engine check and write STATUS.md:
+# unit tests, Lean build, cells vs simlib and Yosys eval, flops and latches vs
+# simlib, memories vs $mem_v2, and every chip through Yosys, engine, Lean and
+# lockstep.
 #   scripts/check_all.sh
-# Checks: unit tests; Lean library build (Hw, counter model, counter proofs);
-# combinational cells vs simlib and Yosys eval; flip-flops and latches vs simlib;
-# memories vs simlib's $mem_v2 (lockstep); every chip: Yosys -> engine -> Lean
-# type-check -> lockstep against a simulation of the same netlist.
 set -uo pipefail
 ENGINE=$(cd "$(dirname "$0")/.." && pwd)
 [ -f "$HOME/.elan/env" ] && . "$HOME/.elan/env"

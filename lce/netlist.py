@@ -1,8 +1,7 @@
-"""Read a Yosys JSON netlist (`write_json`) into simple Python objects.
+"""Read a Yosys `write_json` netlist.
 
-Yosys numbers every single-bit net with an integer. A port or cell
-connection is a list of those bit ids, least significant bit first. A bit
-can also be a constant string: "0", "1", "x" or "z".
+Each net bit is an integer id; ports and connections are lists of ids, LSB
+first. A bit can also be the constant "0", "1", "x" or "z".
 """
 
 from __future__ import annotations
@@ -17,11 +16,8 @@ Bit = int | str  # net id, or a constant "0" / "1" / "x" / "z"
 
 
 def param_value(raw) -> int | str:
-    """Yosys writes integer parameters as binary strings ("0000...0100").
-
-    With `write_json -compat-int` they are JSON numbers instead. Real string
-    parameters are returned unchanged.
-    """
+    """Integer parameters arrive as binary strings (or numbers with
+    -compat-int); string parameters come back unchanged."""
     if isinstance(raw, int):
         return raw
     if isinstance(raw, str) and raw and set(raw) <= {"0", "1"}:
@@ -46,7 +42,7 @@ class Cell:
     src: str | None = None
 
     def p(self, key: str) -> int:
-        """An integer parameter. A missing one is a netlist error."""
+        """Integer parameter; missing is a netlist error."""
         if key not in self.params:
             raise NetlistError(f"cell {self.name} ({self.type}) has no parameter {key}")
         value = self.params[key]
@@ -77,7 +73,7 @@ class Module:
 
 
 def summary(mod: Module) -> str:
-    """A short size report: cell count by type, ports, distinct clock nets."""
+    """Cell counts by type, ports, clock nets."""
     counts: dict[str, int] = {}
     for c in mod.cells.values():
         counts[c.type] = counts.get(c.type, 0) + 1
@@ -93,12 +89,8 @@ def summary(mod: Module) -> str:
 
 
 def load(path: str | Path, top: str | None = None) -> Module:
-    """Load one module from a Yosys JSON file.
-
-    If the file holds several modules, `top` must name one. The design must be
-    flattened first (Yosys `flatten`); a cell that instantiates another module
-    is rejected later by the cell rules.
-    """
+    """Load one module (`top` if the file has several). Flatten first: a cell
+    that instantiates another module is refused later."""
     data = json.loads(Path(path).read_text(encoding="utf-8-sig"))  # tolerate a BOM
     modules = data.get("modules")
     if not isinstance(modules, dict) or not modules:
