@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-Axilicon turns a chip's Verilog into Lean 4 models, so you can write its specification
+Axilicon turns a chip's SystemVerilog-HDL into Lean 4 models, so you can write its specification
 in Lean and prove it, with Lean's kernel checking every proof. Its compiler is the
 Lean Chip Engine (`lce/`).
 
