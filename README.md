@@ -14,7 +14,8 @@ Lean Chip Engine (`lce/`).
 * **Proof 1**: R meets your specification. Its Functional Formal Verification 
 * **Proof 2**: G refines R and is a gate-level cross-check.
 * **Proof 3**: P refines G
-<<img width="731" height="321" alt="image" src="https://github.com/user-attachments/assets/aa60f52e-442e-486d-bfd4-fc922e464490" />
+  
+<img width="731" height="321" alt="image" src="https://github.com/user-attachments/assets/aa60f52e-442e-486d-bfd4-fc922e464490" />
 
 ## 1. Install
 
