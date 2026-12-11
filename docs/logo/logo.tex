@@ -1,0 +1,79 @@
+% Axilicon logo: a chip die whose four cores spell Lean's wordmark, L ∃ ∀ N.
+% One source, four outputs (see build.sh):
+%   \variant = light | dark     ink for white or dark backgrounds
+%   \lockup  = 0 | 1            mark alone, or mark + "Axilicon"
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage[scaled]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\providecommand{\variant}{light}
+\providecommand{\lockup}{0}
+
+\def\tmpdark{dark}
+\ifx\variant\tmpdark
+  \definecolor{ink}{HTML}{E6EDF3}    % GitHub dark: foreground
+  \definecolor{cut}{HTML}{0D1117}    % GitHub dark: background
+  \definecolor{sub}{HTML}{9198A1}
+\else
+  \definecolor{ink}{HTML}{1F2328}    % GitHub light: foreground
+  \definecolor{cut}{HTML}{FFFFFF}
+  \definecolor{sub}{HTML}{59636E}
+\fi
+
+% Geometry (cm). Die 4 x 4, centred at the origin.
+\def\R{2}          % half die
+\def\m{0.24}       % die edge to core
+\def\g{0.10}       % half gutter between cores
+\def\p{0.40}       % core edge to letter
+\def\pin{0.58}     % pin length
+\def\gap{0.13}     % die edge to pin
+
+\tikzset{
+  letter/.style={draw=cut, line width=1.15mm, line cap=butt, line join=miter, miter limit=10},
+  core/.style={draw=cut, fill=ink, line width=0.8mm, rounded corners=0.9mm},
+  pin/.style={draw=ink, line width=1.55mm, line cap=round},
+}
+
+% \core{x0}{y0}{x1}{y1}{letter-path}: a core square and its letter, drawn in the
+% box (\a,\b)--(\c,\d) inset by \p.
+\newcommand{\core}[5]{%
+  \draw[core] (#1,#2) rectangle (#3,#4);
+  \pgfmathsetmacro\a{#1+\p}\pgfmathsetmacro\b{#2+\p}%
+  \pgfmathsetmacro\c{#3-\p}\pgfmathsetmacro\d{#4-\p}%
+  \pgfmathsetmacro\mx{(\a+\c)/2}\pgfmathsetmacro\my{(\b+\d)/2}%
+  #5}
+
+\newcommand{\axmark}{%
+  % pins, four per side
+  \foreach \t in {-1.35,-0.45,0.45,1.35} {
+    \draw[pin] (\t,\R+\gap) -- ++(0,\pin);
+    \draw[pin] (\t,-\R-\gap) -- ++(0,-\pin);
+    \draw[pin] (\R+\gap,\t) -- ++(\pin,0);
+    \draw[pin] (-\R-\gap,\t) -- ++(-\pin,0);
+  }
+  % die
+  \fill[ink, rounded corners=3.2mm] (-\R,-\R) rectangle (\R,\R);
+  \pgfmathsetmacro\lo{-\R+\m}\pgfmathsetmacro\hi{\R-\m}%
+  % L (top left)
+  \core{\lo}{\g}{-\g}{\hi}{\draw[letter] (\a,\d) -- (\a,\b) -- (\c,\b);}
+  % reversed E, the existential (top right)
+  \core{\g}{\g}{\hi}{\hi}{\draw[letter] (\a,\d) -- (\c,\d) -- (\c,\b) -- (\a,\b);
+                          \draw[letter] (\a,\my) -- (\c,\my);}
+  % turned A, the universal (bottom left)
+  \core{\lo}{\lo}{-\g}{-\g}{\draw[letter] (\a,\d) -- (\mx,\b) -- (\c,\d);
+    \pgfmathsetmacro\yb{\b+0.55*(\d-\b)}\pgfmathsetmacro\xo{0.225*(\c-\a)}%
+    \draw[letter] (\a+\xo,\yb) -- (\c-\xo,\yb);}
+  % N (bottom right)
+  \core{\g}{\lo}{\hi}{-\g}{\draw[letter] (\a,\b) -- (\a,\d) -- (\c,\b) -- (\c,\d);}
+}
+
+\begin{document}
+\begin{tikzpicture}
+  \axmark
+  \ifnum\lockup=1
+    \node[anchor=west, text=ink, font=\fontsize{64}{64}\selectfont\bfseries, inner sep=0pt]
+      at (3.55,0.42) {Axilicon};
+    \node[anchor=west, text=sub, font=\fontsize{13.6}{13.6}\selectfont, inner sep=0pt]
+      at (3.6,-0.92) {Multi-level hardware verification in Lean 4};
+  \fi
+\end{tikzpicture}
+\end{document}

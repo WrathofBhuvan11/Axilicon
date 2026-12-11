@@ -1,7 +1,13 @@
-# Lean Chip Engine
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo/axilicon-dark.svg">
+    <img src="docs/logo/axilicon.svg" alt="Axilicon" width="560">
+  </picture>
+</p>
 
-Turns a chip's Verilog into Lean 4 models, so you can write its specification in Lean
-and prove it, with Lean's kernel checking every proof.
+Axilicon turns a chip's Verilog into Lean 4 models, so you can write its specification
+in Lean and prove it, with Lean's kernel checking every proof. Its compiler is the
+Lean Chip Engine (`lce/`).
 
 * **R**: the RTL model, from Yosys.
 * **G**: the gate model, from the sky130 netlist that synthesis produces.
@@ -9,7 +15,7 @@ and prove it, with Lean's kernel checking every proof.
 
 ## 1. Install
 
-Use Linux, or WSL (Ubuntu 24.04) on Windows.
+Use Linux, or WSL on Windows.
 
 **Lean 4** (through elan; the version in `lean/lean-toolchain` installs itself):
 
@@ -27,6 +33,9 @@ sudo apt install yosys iverilog python3
 **OpenROAD, through LibreLane** (needed only for gate models). LibreLane runs Yosys
 synthesis and OpenROAD with the sky130 PDK. Follow its install guide (Nix):
 https://github.com/librelane/librelane
+
+Note- I choose OpenROAD because it's opensource, we can build similar connector layer for any EDA Flow. You can use this repo internally with any other Tool but this version
+doesnt support the mapping YET. 
 
 **Build the engine's Lean libraries:**
 
