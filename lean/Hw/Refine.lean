@@ -39,9 +39,9 @@ structure Refines (hi lo : Model) where
   inMap : lo.State → lo.Input → hi.Input
   outEq : hi.Output → lo.Output → Prop
   ρ : hi.State → lo.State → Prop
-/-- Obligation 1, proved cut by cut: one event keeps states related. -/
+  /-- Obligation 1, proved cut by cut: one event keeps states related. -/
   step_ok : ∀ sh sl e i, ρ sh sl → ρ (hi.step sh (evMap e) (inMap sl i)) (lo.step sl e i)
-/-- Obligation 2: related states give equal outputs. -/
+  /-- Obligation 2: related states give equal outputs. -/
   out_ok : ∀ sh sl i, ρ sh sl → outEq (hi.out sh (inMap sl i)) (lo.out sl i)
 
 namespace Refines
