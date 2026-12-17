@@ -5652,6 +5652,10 @@
   },
   "sky130_fd_sc_hd__dfbbn_1": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.dfbbn_1_fires",
+   "clock_pins": [
+    "CLK_N"
+   ],
    "edge_ports": [
     "CLK_N",
     "RESET_B",
@@ -5722,6 +5726,10 @@
   },
   "sky130_fd_sc_hd__dfbbn_2": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.dfbbn_2_fires",
+   "clock_pins": [
+    "CLK_N"
+   ],
    "edge_ports": [
     "CLK_N",
     "RESET_B",
@@ -5792,6 +5800,10 @@
   },
   "sky130_fd_sc_hd__dfbbp_1": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.dfbbp_1_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK",
     "RESET_B",
@@ -5862,6 +5874,10 @@
   },
   "sky130_fd_sc_hd__dfrbp_1": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.dfrbp_1_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK",
     "RESET_B"
@@ -5925,6 +5941,10 @@
   },
   "sky130_fd_sc_hd__dfrbp_2": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.dfrbp_2_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK",
     "RESET_B"
@@ -5988,6 +6008,10 @@
   },
   "sky130_fd_sc_hd__dfrtn_1": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.dfrtn_1_fires",
+   "clock_pins": [
+    "CLK_N"
+   ],
    "edge_ports": [
     "CLK_N",
     "RESET_B"
@@ -6043,6 +6067,10 @@
   },
   "sky130_fd_sc_hd__dfrtp_1": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.dfrtp_1_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK",
     "RESET_B"
@@ -6098,6 +6126,10 @@
   },
   "sky130_fd_sc_hd__dfrtp_2": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.dfrtp_2_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK",
     "RESET_B"
@@ -6153,6 +6185,10 @@
   },
   "sky130_fd_sc_hd__dfrtp_4": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.dfrtp_4_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK",
     "RESET_B"
@@ -6208,6 +6244,10 @@
   },
   "sky130_fd_sc_hd__dfsbp_1": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.dfsbp_1_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK",
     "SET_B"
@@ -6271,6 +6311,10 @@
   },
   "sky130_fd_sc_hd__dfsbp_2": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.dfsbp_2_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK",
     "SET_B"
@@ -6334,6 +6378,10 @@
   },
   "sky130_fd_sc_hd__dfstp_1": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.dfstp_1_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK",
     "SET_B"
@@ -6389,6 +6437,10 @@
   },
   "sky130_fd_sc_hd__dfstp_2": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.dfstp_2_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK",
     "SET_B"
@@ -6444,6 +6496,10 @@
   },
   "sky130_fd_sc_hd__dfstp_4": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.dfstp_4_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK",
     "SET_B"
@@ -6499,6 +6555,10 @@
   },
   "sky130_fd_sc_hd__dfxbp_1": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.dfxbp_1_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK"
    ],
@@ -6555,6 +6615,10 @@
   },
   "sky130_fd_sc_hd__dfxbp_2": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.dfxbp_2_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK"
    ],
@@ -6611,6 +6675,10 @@
   },
   "sky130_fd_sc_hd__dfxtp_1": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.dfxtp_1_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK"
    ],
@@ -6659,6 +6727,10 @@
   },
   "sky130_fd_sc_hd__dfxtp_2": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.dfxtp_2_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK"
    ],
@@ -6707,6 +6779,10 @@
   },
   "sky130_fd_sc_hd__dfxtp_4": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.dfxtp_4_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK"
    ],
@@ -7887,6 +7963,10 @@
   },
   "sky130_fd_sc_hd__edfxbp_1": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.edfxbp_1_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK"
    ],
@@ -7949,6 +8029,10 @@
   },
   "sky130_fd_sc_hd__edfxtp_1": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.edfxtp_1_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK"
    ],
@@ -17193,6 +17277,10 @@
   },
   "sky130_fd_sc_hd__sdfbbn_1": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.sdfbbn_1_fires",
+   "clock_pins": [
+    "CLK_N"
+   ],
    "edge_ports": [
     "CLK_N",
     "RESET_B",
@@ -17275,6 +17363,10 @@
   },
   "sky130_fd_sc_hd__sdfbbn_2": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.sdfbbn_2_fires",
+   "clock_pins": [
+    "CLK_N"
+   ],
    "edge_ports": [
     "CLK_N",
     "RESET_B",
@@ -17357,6 +17449,10 @@
   },
   "sky130_fd_sc_hd__sdfbbp_1": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.sdfbbp_1_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK",
     "RESET_B",
@@ -17439,6 +17535,10 @@
   },
   "sky130_fd_sc_hd__sdfrbp_1": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.sdfrbp_1_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK",
     "RESET_B"
@@ -17514,6 +17614,10 @@
   },
   "sky130_fd_sc_hd__sdfrbp_2": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.sdfrbp_2_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK",
     "RESET_B"
@@ -17589,6 +17693,10 @@
   },
   "sky130_fd_sc_hd__sdfrtn_1": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.sdfrtn_1_fires",
+   "clock_pins": [
+    "CLK_N"
+   ],
    "edge_ports": [
     "CLK_N",
     "RESET_B"
@@ -17656,6 +17764,10 @@
   },
   "sky130_fd_sc_hd__sdfrtp_1": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.sdfrtp_1_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK",
     "RESET_B"
@@ -17723,6 +17835,10 @@
   },
   "sky130_fd_sc_hd__sdfrtp_2": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.sdfrtp_2_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK",
     "RESET_B"
@@ -17790,6 +17906,10 @@
   },
   "sky130_fd_sc_hd__sdfrtp_4": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.sdfrtp_4_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK",
     "RESET_B"
@@ -17857,6 +17977,10 @@
   },
   "sky130_fd_sc_hd__sdfsbp_1": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.sdfsbp_1_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK",
     "SET_B"
@@ -17932,6 +18056,10 @@
   },
   "sky130_fd_sc_hd__sdfsbp_2": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.sdfsbp_2_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK",
     "SET_B"
@@ -18007,6 +18135,10 @@
   },
   "sky130_fd_sc_hd__sdfstp_1": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.sdfstp_1_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK",
     "SET_B"
@@ -18074,6 +18206,10 @@
   },
   "sky130_fd_sc_hd__sdfstp_2": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.sdfstp_2_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK",
     "SET_B"
@@ -18141,6 +18277,10 @@
   },
   "sky130_fd_sc_hd__sdfstp_4": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.sdfstp_4_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK",
     "SET_B"
@@ -18208,6 +18348,10 @@
   },
   "sky130_fd_sc_hd__sdfxbp_1": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.sdfxbp_1_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK"
    ],
@@ -18276,6 +18420,10 @@
   },
   "sky130_fd_sc_hd__sdfxbp_2": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.sdfxbp_2_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK"
    ],
@@ -18344,6 +18492,10 @@
   },
   "sky130_fd_sc_hd__sdfxtp_1": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.sdfxtp_1_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK"
    ],
@@ -18404,6 +18556,10 @@
   },
   "sky130_fd_sc_hd__sdfxtp_2": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.sdfxtp_2_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK"
    ],
@@ -18464,6 +18620,10 @@
   },
   "sky130_fd_sc_hd__sdfxtp_4": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.sdfxtp_4_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK"
    ],
@@ -18644,6 +18804,10 @@
   },
   "sky130_fd_sc_hd__sedfxbp_1": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.sedfxbp_1_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK"
    ],
@@ -18718,6 +18882,10 @@
   },
   "sky130_fd_sc_hd__sedfxbp_2": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.sedfxbp_2_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK"
    ],
@@ -18792,6 +18960,10 @@
   },
   "sky130_fd_sc_hd__sedfxtp_1": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.sedfxtp_1_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK"
    ],
@@ -18858,6 +19030,10 @@
   },
   "sky130_fd_sc_hd__sedfxtp_2": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.sedfxtp_2_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK"
    ],
@@ -18924,6 +19100,10 @@
   },
   "sky130_fd_sc_hd__sedfxtp_4": {
    "bool_params": [],
+   "clock_fires": "Hw.sky130_fd_sc_hd.sedfxtp_4_fires",
+   "clock_pins": [
+    "CLK"
+   ],
    "edge_ports": [
     "CLK"
    ],

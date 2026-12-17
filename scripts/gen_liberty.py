@@ -20,6 +20,8 @@ inputs in Liberty order, with clocked_on/clear/preset as `X_OLD X` event pins,
 then the current IQ, and return the next IQ: clear and preset are levels,
 both together give clear_preset_var1, otherwise a rising clocked_on loads
 next_state. Output pins are separate functions of IQ (`<cell>_<pin>`).
+`<cell>_fires` is the same clocked_on test alone: the engine uses it to settle
+crossing shadows on the source's active clock edges.
 
 Refused: latches, statetables, clock gates, tri-state outputs and anything
 unrecognized. Cells without outputs (fill, tap, decap, diode) are dropped.
@@ -318,6 +320,11 @@ def build_cell(g: Group, prefix: str, ns: str) -> tuple[dict, list[str]]:
         lines.append(f"  if clr && pre then {both or '0#1'} else if clr then 0#1 else if pre then 1#1")
         lines.append(f"  else if rise then {bool_expr(nxt, st)} else {liq}")
         lines.append("")
+        clock_pins = list(dict.fromkeys(names_in(clk)))
+        lines.append(f"/-- `{name}`: does this event make an active `clocked_on` edge ({clk})? -/")
+        lines.append(f"@[hw_unfold] def {ln}_fires {' '.join(f'({p}_OLD {lid(p)} : BitVec 1)' for p in clock_pins)} : Bool :=")
+        lines.append(f"  ({bool_expr(clk, old)}) == 0#1 && ({bool_expr(clk, lid)}) == 1#1")
+        lines.append("")
         state_outputs = {}
         for p in outs:
             f = p.attrs.get("function")
@@ -332,7 +339,8 @@ def build_cell(g: Group, prefix: str, ns: str) -> tuple[dict, list[str]]:
             state_outputs[p.args[0]] = f"Hw.{ns}.{on}"
             entry.setdefault("state_output_src", {})[p.args[0]] = f
         entry.update(lean=f"Hw.{ns}.{ln}", status="Lean", note="flip-flop", edge_ports=event_pins,
-                     state_ports=[iq], state_outputs=state_outputs, state_iq=[iq, iqn])
+                     state_ports=[iq], state_outputs=state_outputs, state_iq=[iq, iqn],
+                     clock_pins=clock_pins, clock_fires=f"Hw.{ns}.{ln}_fires")
         return entry, lines
     except FnError as e:
         return refuse("Refuse: unsupported", str(e))
@@ -448,7 +456,7 @@ def main() -> None:
         entry, lines = build_cell(g, prefix, ns)
         if n in differs and entry["status"] == "Lean":
             entry.update(status="Refuse: corners differ", note=f"pins or function differ in {differs[n]}",
-                         lean=None, edge_ports=[], state_ports=[], state_outputs={})
+                         lean=None, edge_ports=[], state_ports=[], state_outputs={}, clock_pins=[], clock_fires=None)
             lines = []
         if entry["status"] == "Lean":
             entry["module"] = module

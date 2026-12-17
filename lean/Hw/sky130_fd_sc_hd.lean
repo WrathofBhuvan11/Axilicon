@@ -514,6 +514,10 @@ namespace Hw.sky130_fd_sc_hd
   if clr && pre then 1#1 else if clr then 0#1 else if pre then 1#1
   else if rise then D else IQ
 
+/-- `sky130_fd_sc_hd__dfbbn_1`: does this event make an active `clocked_on` edge (!CLK_N)? -/
+@[hw_unfold] def dfbbn_1_fires (CLK_N_OLD CLK_N : BitVec 1) : Bool :=
+  ((~~~CLK_N_OLD)) == 0#1 && ((~~~CLK_N)) == 1#1
+
 /-- `sky130_fd_sc_hd__dfbbn_1` output `Q` = IQ. -/
 @[hw_unfold] def dfbbn_1_Q (IQ : BitVec 1) : BitVec 1 := IQ
 
@@ -527,6 +531,10 @@ namespace Hw.sky130_fd_sc_hd
   let pre : Bool := ((~~~SET_B)) == 1#1
   if clr && pre then 1#1 else if clr then 0#1 else if pre then 1#1
   else if rise then D else IQ
+
+/-- `sky130_fd_sc_hd__dfbbn_2`: does this event make an active `clocked_on` edge (!CLK_N)? -/
+@[hw_unfold] def dfbbn_2_fires (CLK_N_OLD CLK_N : BitVec 1) : Bool :=
+  ((~~~CLK_N_OLD)) == 0#1 && ((~~~CLK_N)) == 1#1
 
 /-- `sky130_fd_sc_hd__dfbbn_2` output `Q` = IQ. -/
 @[hw_unfold] def dfbbn_2_Q (IQ : BitVec 1) : BitVec 1 := IQ
@@ -542,6 +550,10 @@ namespace Hw.sky130_fd_sc_hd
   if clr && pre then 1#1 else if clr then 0#1 else if pre then 1#1
   else if rise then D else IQ
 
+/-- `sky130_fd_sc_hd__dfbbp_1`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def dfbbp_1_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
+
 /-- `sky130_fd_sc_hd__dfbbp_1` output `Q` = IQ. -/
 @[hw_unfold] def dfbbp_1_Q (IQ : BitVec 1) : BitVec 1 := IQ
 
@@ -555,6 +567,10 @@ namespace Hw.sky130_fd_sc_hd
   let pre : Bool := false
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then D else IQ
+
+/-- `sky130_fd_sc_hd__dfrbp_1`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def dfrbp_1_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
 
 /-- `sky130_fd_sc_hd__dfrbp_1` output `Q` = IQ. -/
 @[hw_unfold] def dfrbp_1_Q (IQ : BitVec 1) : BitVec 1 := IQ
@@ -570,6 +586,10 @@ namespace Hw.sky130_fd_sc_hd
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then D else IQ
 
+/-- `sky130_fd_sc_hd__dfrbp_2`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def dfrbp_2_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
+
 /-- `sky130_fd_sc_hd__dfrbp_2` output `Q` = IQ. -/
 @[hw_unfold] def dfrbp_2_Q (IQ : BitVec 1) : BitVec 1 := IQ
 
@@ -584,6 +604,10 @@ namespace Hw.sky130_fd_sc_hd
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then D else IQ
 
+/-- `sky130_fd_sc_hd__dfrtn_1`: does this event make an active `clocked_on` edge (!CLK_N)? -/
+@[hw_unfold] def dfrtn_1_fires (CLK_N_OLD CLK_N : BitVec 1) : Bool :=
+  ((~~~CLK_N_OLD)) == 0#1 && ((~~~CLK_N)) == 1#1
+
 /-- `sky130_fd_sc_hd__dfrtn_1` output `Q` = IQ. -/
 @[hw_unfold] def dfrtn_1_Q (IQ : BitVec 1) : BitVec 1 := IQ
 
@@ -594,6 +618,10 @@ namespace Hw.sky130_fd_sc_hd
   let pre : Bool := false
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then D else IQ
+
+/-- `sky130_fd_sc_hd__dfrtp_1`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def dfrtp_1_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
 
 /-- `sky130_fd_sc_hd__dfrtp_1` output `Q` = IQ. -/
 @[hw_unfold] def dfrtp_1_Q (IQ : BitVec 1) : BitVec 1 := IQ
@@ -606,6 +634,10 @@ namespace Hw.sky130_fd_sc_hd
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then D else IQ
 
+/-- `sky130_fd_sc_hd__dfrtp_2`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def dfrtp_2_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
+
 /-- `sky130_fd_sc_hd__dfrtp_2` output `Q` = IQ. -/
 @[hw_unfold] def dfrtp_2_Q (IQ : BitVec 1) : BitVec 1 := IQ
 
@@ -617,6 +649,10 @@ namespace Hw.sky130_fd_sc_hd
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then D else IQ
 
+/-- `sky130_fd_sc_hd__dfrtp_4`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def dfrtp_4_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
+
 /-- `sky130_fd_sc_hd__dfrtp_4` output `Q` = IQ. -/
 @[hw_unfold] def dfrtp_4_Q (IQ : BitVec 1) : BitVec 1 := IQ
 
@@ -627,6 +663,10 @@ namespace Hw.sky130_fd_sc_hd
   let pre : Bool := ((~~~SET_B)) == 1#1
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then D else IQ
+
+/-- `sky130_fd_sc_hd__dfsbp_1`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def dfsbp_1_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
 
 /-- `sky130_fd_sc_hd__dfsbp_1` output `Q` = IQ. -/
 @[hw_unfold] def dfsbp_1_Q (IQ : BitVec 1) : BitVec 1 := IQ
@@ -642,6 +682,10 @@ namespace Hw.sky130_fd_sc_hd
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then D else IQ
 
+/-- `sky130_fd_sc_hd__dfsbp_2`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def dfsbp_2_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
+
 /-- `sky130_fd_sc_hd__dfsbp_2` output `Q` = IQ. -/
 @[hw_unfold] def dfsbp_2_Q (IQ : BitVec 1) : BitVec 1 := IQ
 
@@ -656,6 +700,10 @@ namespace Hw.sky130_fd_sc_hd
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then D else IQ
 
+/-- `sky130_fd_sc_hd__dfstp_1`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def dfstp_1_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
+
 /-- `sky130_fd_sc_hd__dfstp_1` output `Q` = IQ. -/
 @[hw_unfold] def dfstp_1_Q (IQ : BitVec 1) : BitVec 1 := IQ
 
@@ -666,6 +714,10 @@ namespace Hw.sky130_fd_sc_hd
   let pre : Bool := ((~~~SET_B)) == 1#1
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then D else IQ
+
+/-- `sky130_fd_sc_hd__dfstp_2`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def dfstp_2_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
 
 /-- `sky130_fd_sc_hd__dfstp_2` output `Q` = IQ. -/
 @[hw_unfold] def dfstp_2_Q (IQ : BitVec 1) : BitVec 1 := IQ
@@ -678,6 +730,10 @@ namespace Hw.sky130_fd_sc_hd
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then D else IQ
 
+/-- `sky130_fd_sc_hd__dfstp_4`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def dfstp_4_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
+
 /-- `sky130_fd_sc_hd__dfstp_4` output `Q` = IQ. -/
 @[hw_unfold] def dfstp_4_Q (IQ : BitVec 1) : BitVec 1 := IQ
 
@@ -688,6 +744,10 @@ namespace Hw.sky130_fd_sc_hd
   let pre : Bool := false
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then D else IQ
+
+/-- `sky130_fd_sc_hd__dfxbp_1`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def dfxbp_1_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
 
 /-- `sky130_fd_sc_hd__dfxbp_1` output `Q` = IQ. -/
 @[hw_unfold] def dfxbp_1_Q (IQ : BitVec 1) : BitVec 1 := IQ
@@ -703,6 +763,10 @@ namespace Hw.sky130_fd_sc_hd
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then D else IQ
 
+/-- `sky130_fd_sc_hd__dfxbp_2`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def dfxbp_2_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
+
 /-- `sky130_fd_sc_hd__dfxbp_2` output `Q` = IQ. -/
 @[hw_unfold] def dfxbp_2_Q (IQ : BitVec 1) : BitVec 1 := IQ
 
@@ -717,6 +781,10 @@ namespace Hw.sky130_fd_sc_hd
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then D else IQ
 
+/-- `sky130_fd_sc_hd__dfxtp_1`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def dfxtp_1_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
+
 /-- `sky130_fd_sc_hd__dfxtp_1` output `Q` = IQ. -/
 @[hw_unfold] def dfxtp_1_Q (IQ : BitVec 1) : BitVec 1 := IQ
 
@@ -728,6 +796,10 @@ namespace Hw.sky130_fd_sc_hd
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then D else IQ
 
+/-- `sky130_fd_sc_hd__dfxtp_2`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def dfxtp_2_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
+
 /-- `sky130_fd_sc_hd__dfxtp_2` output `Q` = IQ. -/
 @[hw_unfold] def dfxtp_2_Q (IQ : BitVec 1) : BitVec 1 := IQ
 
@@ -738,6 +810,10 @@ namespace Hw.sky130_fd_sc_hd
   let pre : Bool := false
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then D else IQ
+
+/-- `sky130_fd_sc_hd__dfxtp_4`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def dfxtp_4_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
 
 /-- `sky130_fd_sc_hd__dfxtp_4` output `Q` = IQ. -/
 @[hw_unfold] def dfxtp_4_Q (IQ : BitVec 1) : BitVec 1 := IQ
@@ -774,6 +850,10 @@ namespace Hw.sky130_fd_sc_hd
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then ((D &&& DE) ||| (IQ &&& (~~~DE))) else IQ
 
+/-- `sky130_fd_sc_hd__edfxbp_1`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def edfxbp_1_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
+
 /-- `sky130_fd_sc_hd__edfxbp_1` output `Q` = IQ. -/
 @[hw_unfold] def edfxbp_1_Q (IQ : BitVec 1) : BitVec 1 := IQ
 
@@ -787,6 +867,10 @@ namespace Hw.sky130_fd_sc_hd
   let pre : Bool := false
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then ((D &&& DE) ||| (IQ &&& (~~~DE))) else IQ
+
+/-- `sky130_fd_sc_hd__edfxtp_1`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def edfxtp_1_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
 
 /-- `sky130_fd_sc_hd__edfxtp_1` output `Q` = IQ. -/
 @[hw_unfold] def edfxtp_1_Q (IQ : BitVec 1) : BitVec 1 := IQ
@@ -1571,6 +1655,10 @@ namespace Hw.sky130_fd_sc_hd
   if clr && pre then 1#1 else if clr then 0#1 else if pre then 1#1
   else if rise then ((D &&& (~~~SCE)) ||| (SCD &&& SCE)) else IQ
 
+/-- `sky130_fd_sc_hd__sdfbbn_1`: does this event make an active `clocked_on` edge (!CLK_N)? -/
+@[hw_unfold] def sdfbbn_1_fires (CLK_N_OLD CLK_N : BitVec 1) : Bool :=
+  ((~~~CLK_N_OLD)) == 0#1 && ((~~~CLK_N)) == 1#1
+
 /-- `sky130_fd_sc_hd__sdfbbn_1` output `Q` = IQ. -/
 @[hw_unfold] def sdfbbn_1_Q (IQ : BitVec 1) : BitVec 1 := IQ
 
@@ -1584,6 +1672,10 @@ namespace Hw.sky130_fd_sc_hd
   let pre : Bool := ((~~~SET_B)) == 1#1
   if clr && pre then 1#1 else if clr then 0#1 else if pre then 1#1
   else if rise then ((D &&& (~~~SCE)) ||| (SCD &&& SCE)) else IQ
+
+/-- `sky130_fd_sc_hd__sdfbbn_2`: does this event make an active `clocked_on` edge (!CLK_N)? -/
+@[hw_unfold] def sdfbbn_2_fires (CLK_N_OLD CLK_N : BitVec 1) : Bool :=
+  ((~~~CLK_N_OLD)) == 0#1 && ((~~~CLK_N)) == 1#1
 
 /-- `sky130_fd_sc_hd__sdfbbn_2` output `Q` = IQ. -/
 @[hw_unfold] def sdfbbn_2_Q (IQ : BitVec 1) : BitVec 1 := IQ
@@ -1599,6 +1691,10 @@ namespace Hw.sky130_fd_sc_hd
   if clr && pre then 1#1 else if clr then 0#1 else if pre then 1#1
   else if rise then ((D &&& (~~~SCE)) ||| (SCD &&& SCE)) else IQ
 
+/-- `sky130_fd_sc_hd__sdfbbp_1`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def sdfbbp_1_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
+
 /-- `sky130_fd_sc_hd__sdfbbp_1` output `Q` = IQ. -/
 @[hw_unfold] def sdfbbp_1_Q (IQ : BitVec 1) : BitVec 1 := IQ
 
@@ -1612,6 +1708,10 @@ namespace Hw.sky130_fd_sc_hd
   let pre : Bool := false
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then ((D &&& (~~~SCE)) ||| (SCD &&& SCE)) else IQ
+
+/-- `sky130_fd_sc_hd__sdfrbp_1`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def sdfrbp_1_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
 
 /-- `sky130_fd_sc_hd__sdfrbp_1` output `Q` = IQ. -/
 @[hw_unfold] def sdfrbp_1_Q (IQ : BitVec 1) : BitVec 1 := IQ
@@ -1627,6 +1727,10 @@ namespace Hw.sky130_fd_sc_hd
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then ((D &&& (~~~SCE)) ||| (SCD &&& SCE)) else IQ
 
+/-- `sky130_fd_sc_hd__sdfrbp_2`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def sdfrbp_2_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
+
 /-- `sky130_fd_sc_hd__sdfrbp_2` output `Q` = IQ. -/
 @[hw_unfold] def sdfrbp_2_Q (IQ : BitVec 1) : BitVec 1 := IQ
 
@@ -1641,6 +1745,10 @@ namespace Hw.sky130_fd_sc_hd
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then ((D &&& (~~~SCE)) ||| (SCD &&& SCE)) else IQ
 
+/-- `sky130_fd_sc_hd__sdfrtn_1`: does this event make an active `clocked_on` edge (!CLK_N)? -/
+@[hw_unfold] def sdfrtn_1_fires (CLK_N_OLD CLK_N : BitVec 1) : Bool :=
+  ((~~~CLK_N_OLD)) == 0#1 && ((~~~CLK_N)) == 1#1
+
 /-- `sky130_fd_sc_hd__sdfrtn_1` output `Q` = IQ. -/
 @[hw_unfold] def sdfrtn_1_Q (IQ : BitVec 1) : BitVec 1 := IQ
 
@@ -1651,6 +1759,10 @@ namespace Hw.sky130_fd_sc_hd
   let pre : Bool := false
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then ((D &&& (~~~SCE)) ||| (SCD &&& SCE)) else IQ
+
+/-- `sky130_fd_sc_hd__sdfrtp_1`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def sdfrtp_1_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
 
 /-- `sky130_fd_sc_hd__sdfrtp_1` output `Q` = IQ. -/
 @[hw_unfold] def sdfrtp_1_Q (IQ : BitVec 1) : BitVec 1 := IQ
@@ -1663,6 +1775,10 @@ namespace Hw.sky130_fd_sc_hd
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then ((D &&& (~~~SCE)) ||| (SCD &&& SCE)) else IQ
 
+/-- `sky130_fd_sc_hd__sdfrtp_2`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def sdfrtp_2_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
+
 /-- `sky130_fd_sc_hd__sdfrtp_2` output `Q` = IQ. -/
 @[hw_unfold] def sdfrtp_2_Q (IQ : BitVec 1) : BitVec 1 := IQ
 
@@ -1674,6 +1790,10 @@ namespace Hw.sky130_fd_sc_hd
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then ((D &&& (~~~SCE)) ||| (SCD &&& SCE)) else IQ
 
+/-- `sky130_fd_sc_hd__sdfrtp_4`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def sdfrtp_4_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
+
 /-- `sky130_fd_sc_hd__sdfrtp_4` output `Q` = IQ. -/
 @[hw_unfold] def sdfrtp_4_Q (IQ : BitVec 1) : BitVec 1 := IQ
 
@@ -1684,6 +1804,10 @@ namespace Hw.sky130_fd_sc_hd
   let pre : Bool := ((~~~SET_B)) == 1#1
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then ((D &&& (~~~SCE)) ||| (SCD &&& SCE)) else IQ
+
+/-- `sky130_fd_sc_hd__sdfsbp_1`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def sdfsbp_1_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
 
 /-- `sky130_fd_sc_hd__sdfsbp_1` output `Q` = IQ. -/
 @[hw_unfold] def sdfsbp_1_Q (IQ : BitVec 1) : BitVec 1 := IQ
@@ -1699,6 +1823,10 @@ namespace Hw.sky130_fd_sc_hd
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then ((D &&& (~~~SCE)) ||| (SCD &&& SCE)) else IQ
 
+/-- `sky130_fd_sc_hd__sdfsbp_2`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def sdfsbp_2_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
+
 /-- `sky130_fd_sc_hd__sdfsbp_2` output `Q` = IQ. -/
 @[hw_unfold] def sdfsbp_2_Q (IQ : BitVec 1) : BitVec 1 := IQ
 
@@ -1713,6 +1841,10 @@ namespace Hw.sky130_fd_sc_hd
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then ((D &&& (~~~SCE)) ||| (SCD &&& SCE)) else IQ
 
+/-- `sky130_fd_sc_hd__sdfstp_1`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def sdfstp_1_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
+
 /-- `sky130_fd_sc_hd__sdfstp_1` output `Q` = IQ. -/
 @[hw_unfold] def sdfstp_1_Q (IQ : BitVec 1) : BitVec 1 := IQ
 
@@ -1723,6 +1855,10 @@ namespace Hw.sky130_fd_sc_hd
   let pre : Bool := ((~~~SET_B)) == 1#1
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then ((D &&& (~~~SCE)) ||| (SCD &&& SCE)) else IQ
+
+/-- `sky130_fd_sc_hd__sdfstp_2`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def sdfstp_2_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
 
 /-- `sky130_fd_sc_hd__sdfstp_2` output `Q` = IQ. -/
 @[hw_unfold] def sdfstp_2_Q (IQ : BitVec 1) : BitVec 1 := IQ
@@ -1735,6 +1871,10 @@ namespace Hw.sky130_fd_sc_hd
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then ((D &&& (~~~SCE)) ||| (SCD &&& SCE)) else IQ
 
+/-- `sky130_fd_sc_hd__sdfstp_4`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def sdfstp_4_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
+
 /-- `sky130_fd_sc_hd__sdfstp_4` output `Q` = IQ. -/
 @[hw_unfold] def sdfstp_4_Q (IQ : BitVec 1) : BitVec 1 := IQ
 
@@ -1745,6 +1885,10 @@ namespace Hw.sky130_fd_sc_hd
   let pre : Bool := false
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then ((D &&& (~~~SCE)) ||| (SCD &&& SCE)) else IQ
+
+/-- `sky130_fd_sc_hd__sdfxbp_1`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def sdfxbp_1_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
 
 /-- `sky130_fd_sc_hd__sdfxbp_1` output `Q` = IQ. -/
 @[hw_unfold] def sdfxbp_1_Q (IQ : BitVec 1) : BitVec 1 := IQ
@@ -1760,6 +1904,10 @@ namespace Hw.sky130_fd_sc_hd
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then ((D &&& (~~~SCE)) ||| (SCD &&& SCE)) else IQ
 
+/-- `sky130_fd_sc_hd__sdfxbp_2`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def sdfxbp_2_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
+
 /-- `sky130_fd_sc_hd__sdfxbp_2` output `Q` = IQ. -/
 @[hw_unfold] def sdfxbp_2_Q (IQ : BitVec 1) : BitVec 1 := IQ
 
@@ -1774,6 +1922,10 @@ namespace Hw.sky130_fd_sc_hd
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then ((D &&& (~~~SCE)) ||| (SCD &&& SCE)) else IQ
 
+/-- `sky130_fd_sc_hd__sdfxtp_1`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def sdfxtp_1_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
+
 /-- `sky130_fd_sc_hd__sdfxtp_1` output `Q` = IQ. -/
 @[hw_unfold] def sdfxtp_1_Q (IQ : BitVec 1) : BitVec 1 := IQ
 
@@ -1784,6 +1936,10 @@ namespace Hw.sky130_fd_sc_hd
   let pre : Bool := false
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then ((D &&& (~~~SCE)) ||| (SCD &&& SCE)) else IQ
+
+/-- `sky130_fd_sc_hd__sdfxtp_2`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def sdfxtp_2_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
 
 /-- `sky130_fd_sc_hd__sdfxtp_2` output `Q` = IQ. -/
 @[hw_unfold] def sdfxtp_2_Q (IQ : BitVec 1) : BitVec 1 := IQ
@@ -1796,6 +1952,10 @@ namespace Hw.sky130_fd_sc_hd
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then ((D &&& (~~~SCE)) ||| (SCD &&& SCE)) else IQ
 
+/-- `sky130_fd_sc_hd__sdfxtp_4`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def sdfxtp_4_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
+
 /-- `sky130_fd_sc_hd__sdfxtp_4` output `Q` = IQ. -/
 @[hw_unfold] def sdfxtp_4_Q (IQ : BitVec 1) : BitVec 1 := IQ
 
@@ -1806,6 +1966,10 @@ namespace Hw.sky130_fd_sc_hd
   let pre : Bool := false
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then ((((D &&& DE) &&& (~~~SCE)) ||| ((IQ &&& (~~~DE)) &&& (~~~SCE))) ||| (SCD &&& SCE)) else IQ
+
+/-- `sky130_fd_sc_hd__sedfxbp_1`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def sedfxbp_1_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
 
 /-- `sky130_fd_sc_hd__sedfxbp_1` output `Q` = IQ. -/
 @[hw_unfold] def sedfxbp_1_Q (IQ : BitVec 1) : BitVec 1 := IQ
@@ -1821,6 +1985,10 @@ namespace Hw.sky130_fd_sc_hd
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then ((((D &&& DE) &&& (~~~SCE)) ||| ((IQ &&& (~~~DE)) &&& (~~~SCE))) ||| (SCD &&& SCE)) else IQ
 
+/-- `sky130_fd_sc_hd__sedfxbp_2`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def sedfxbp_2_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
+
 /-- `sky130_fd_sc_hd__sedfxbp_2` output `Q` = IQ. -/
 @[hw_unfold] def sedfxbp_2_Q (IQ : BitVec 1) : BitVec 1 := IQ
 
@@ -1835,6 +2003,10 @@ namespace Hw.sky130_fd_sc_hd
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then ((((D &&& DE) &&& (~~~SCE)) ||| ((IQ &&& (~~~DE)) &&& (~~~SCE))) ||| (SCD &&& SCE)) else IQ
 
+/-- `sky130_fd_sc_hd__sedfxtp_1`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def sedfxtp_1_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
+
 /-- `sky130_fd_sc_hd__sedfxtp_1` output `Q` = IQ. -/
 @[hw_unfold] def sedfxtp_1_Q (IQ : BitVec 1) : BitVec 1 := IQ
 
@@ -1846,6 +2018,10 @@ namespace Hw.sky130_fd_sc_hd
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then ((((D &&& DE) &&& (~~~SCE)) ||| ((IQ &&& (~~~DE)) &&& (~~~SCE))) ||| (SCD &&& SCE)) else IQ
 
+/-- `sky130_fd_sc_hd__sedfxtp_2`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def sedfxtp_2_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
+
 /-- `sky130_fd_sc_hd__sedfxtp_2` output `Q` = IQ. -/
 @[hw_unfold] def sedfxtp_2_Q (IQ : BitVec 1) : BitVec 1 := IQ
 
@@ -1856,6 +2032,10 @@ namespace Hw.sky130_fd_sc_hd
   let pre : Bool := false
   if clr && pre then 0#1 else if clr then 0#1 else if pre then 1#1
   else if rise then ((((D &&& DE) &&& (~~~SCE)) ||| ((IQ &&& (~~~DE)) &&& (~~~SCE))) ||| (SCD &&& SCE)) else IQ
+
+/-- `sky130_fd_sc_hd__sedfxtp_4`: does this event make an active `clocked_on` edge (CLK)? -/
+@[hw_unfold] def sedfxtp_4_fires (CLK_OLD CLK : BitVec 1) : Bool :=
+  (CLK_OLD) == 0#1 && (CLK) == 1#1
 
 /-- `sky130_fd_sc_hd__sedfxtp_4` output `Q` = IQ. -/
 @[hw_unfold] def sedfxtp_4_Q (IQ : BitVec 1) : BitVec 1 := IQ

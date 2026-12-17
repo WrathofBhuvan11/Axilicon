@@ -9,8 +9,9 @@ For each (source, reading event) the model keeps a shadow `old`, and the reader
 sees `capture old cur m`: per bit old or current, chosen by a free mask `m`.
 
 * After the reading event the shadow settles to the current value.
-* A clock edge of the source that changes it: `trackClk` sets the shadow to the
-  value before this change. Older changes happened a full period earlier and settled.
+* An active edge of the source's own clock: `trackClk` sets the shadow to the
+  value before this edge, for every bit. Older changes happened a full period
+  earlier and settled. Other toggles of that clock leave the shadow as it is.
 * An async control (reset, set, load): `track` keeps, per bit, the value before
   that bit's own change, since earlier changes may still be in the window.
 
@@ -28,10 +29,11 @@ def track (old cur next : BitVec w) : BitVec w :=
   let ch := cur ^^^ next
   (old &&& ~~~ch) ||| (cur &&& ch)
 
-/-- Shadow update on a clock edge of the source: `cur` if anything changes, else
-unchanged. -/
-def trackClk (old cur next : BitVec w) : BitVec w :=
-  if cur = next then old else cur
+/-- Shadow update on a toggle of the source's clock: `cur`, the value before the
+toggle, if it is an active edge (`fires`), else unchanged. The same for a word and
+for each of its bits, and for a memory. -/
+def trackClk {α : Type} (fires : Bool) (old cur : α) : α :=
+  if fires then cur else old
 
 /-- `capture` for every word of a memory (a mask per memory bit). -/
 def Mem.capture (old cur m : Mem n w) : Mem n w :=
@@ -40,10 +42,6 @@ def Mem.capture (old cur m : Mem n w) : Mem n w :=
 /-- `track` for every word of a memory. -/
 def Mem.track (old cur next : Mem n w) : Mem n w :=
   Vector.ofFn fun k => Hw.track old[k] cur[k] next[k]
-
-/-- `trackClk` for a memory: a write edge that changes any word settles the rest. -/
-def Mem.trackClk (old cur next : Mem n w) : Mem n w :=
-  if cur = next then old else cur
 
 theorem capture_allOnes (old cur : BitVec w) : capture old cur (BitVec.allOnes w) = cur := by
   ext k hk; simp [capture]

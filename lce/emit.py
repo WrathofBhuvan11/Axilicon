@@ -152,6 +152,7 @@ class Emitter:
         self.changers: dict[int, set[str]] = {}  # id(state word) -> events that can change it
         # id(state word) -> its clock events (no async controls)
         self.clock_changers: dict[int, set[str]] = {}
+        self.clock_owner: dict[int, object] = {}  # state word -> flop cell, MemSpec or clocked read port
         self.elements: list[Element] = []
         self.shadows: dict[tuple[int, str], Word] = {}  # (source id, event) -> field
         self.state_words: list[Word] = []
@@ -350,6 +351,7 @@ class Emitter:
             self.changers[id(w)] = evs
             # first edge port is the clock (gen_liberty.py orders clocked_on first)
             self.clock_changers[id(w)] = ev_of(list(f.conn(edge[0])))
+            self.clock_owner[id(w)] = f
             roots = [f.conn(p) for p in cells.inputs(f.type) if p not in edge]
             self.elements.append(Element("flop", w.ident, f, roots, evs))
 
@@ -360,6 +362,7 @@ class Emitter:
             self.mem_word[spec.cell.name] = mw
             self.changers[id(mw)] = ev_of([p.clk for p in spec.wr])
             self.clock_changers[id(mw)] = self.changers[id(mw)]
+            self.clock_owner[id(mw)] = spec
             for p in spec.wr:
                 self.elements.append(Element("wr", f"{mw.ident}_w{p.idx}", spec.cell, [p.addr, p.data, p.en],
                                              ev_of([p.clk]), spec, p))
@@ -370,6 +373,7 @@ class Emitter:
                     self._bind(port.data, w, f"memory {spec.cell.name} read port {port.idx}")
                     self.changers[id(w)] = ev_of([port.clk])
                     self.clock_changers[id(w)] = self.changers[id(w)]
+                    self.clock_owner[id(w)] = port
                     # transparent / collision-x reads also read those write ports
                     extra = [b for j, wp in enumerate(spec.wr) if port.transparent[j] or port.collision_x[j]
                              for b in (wp.addr, wp.data, wp.en)]
@@ -874,15 +878,18 @@ class Emitter:
 
         nexts[id(lvl)] = new_lvl
         rec: list[tuple[str, str]] = [(self._word_by_id(w).ident, v) for w, v in nexts.items()]
-        # Shadows: settled on this event; tracked (trackClk / track) when a
-        # source changes on another event.
+        # Shadows: settled on this event; on an active edge of the source's own
+        # clock, the value before the edge (Hw.trackClk); on an async change,
+        # per bit (Hw.track).
         for (wid, reader), sh in self.shadows.items():
             src = self._word_by_id(wid)
             if reader == ev:
                 rec.append((sh.ident, nexts.get(wid, f"s.{src.ident}")))
+            elif wid in nexts and ev in self.clock_changers.get(wid, set()):
+                fires = self._clock_fires(wid, ev, els, fire_name, edge_old, edge_new)
+                rec.append((sh.ident, f"Hw.trackClk ({fires}) s.{sh.ident} s.{src.ident}"))
             elif wid in nexts:
-                fn = "trackClk" if ev in self.clock_changers.get(wid, set()) else "track"
-                track = f"Hw.Mem.{fn}" if src.ltype else f"Hw.{fn}"
+                track = "Hw.Mem.track" if src.ltype else "Hw.track"
                 rec.append((sh.ident, f"{track} s.{sh.ident} s.{src.ident} ({nexts[wid]})"))
         types = {w.ident: w.lean_type for w in self.state_words}
         defs, calls = self._split_defs(f"nx_{lvl.ident}", lines, [(k, types[k], v) for k, v in rec],
@@ -893,6 +900,16 @@ class Emitter:
         body += ["  { s with"] + [f"    {k} := {f'{calls[k]} s i' if calls[k] else v}," for k, v in rec]
         body[-1] = body[-1][:-1] + " }"
         return body + [""]
+
+    def _clock_fires(self, wid: int, ev: str, els: list[Element], fire_name, edge_old: _SigCtx, edge_new: _SigCtx) -> str:
+        """Bool: this event is an active clock edge of the element that stores `wid`."""
+        owner = self.clock_owner[wid]
+        if isinstance(owner, memory.MemSpec):
+            pols = sorted({el.port.pol for el in els if el.kind == "wr" and el.spec is owner}, reverse=True)
+            return " || ".join(fire_name(p) for p in pols)
+        if isinstance(owner, Cell):
+            return cells.clock_fires(owner, edge_old, edge_new)
+        return fire_name(owner.pol)
 
     _LET = re.compile(r"^\s*let ([A-Za-z_][A-Za-z0-9_']*)\b")
     _TOK = re.compile(r"[A-Za-z_][A-Za-z0-9_']*")

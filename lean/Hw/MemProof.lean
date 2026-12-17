@@ -5,7 +5,7 @@ import Std.Tactic.BVDecide
 /-!
 # `Hw.MemProof`: memory operations as bit-vector terms for `bv_decide`
 
-* `Mem.getElem_toNat`: a read at a symbolic address becomes a choice over words.
+* `Mem.getElem_toNat`, `Mem.read_mux`: a read at a symbolic address becomes a choice over words.
 * `toNat_eq_lit`: `a.toNat = k` becomes `a = k`.
 * `Mem.getElem_eq_at`, `Mem.getElem_fin_eq_at`: word accesses become `Mem.at m i`,
   so the same index always gives the same term.
@@ -77,6 +77,27 @@ theorem Mem.at_set (v : Vector (BitVec w) n) (i : Nat) (x : BitVec w) (hi : i < 
   · simp only [hk, dite_true, Vector.getElem_set]
   · have : i ≠ k := by omega
     simp [hk, this]
+
+/-- A word after a write, with no read at the symbolic address: where the address
+matches, the old word is word `j` itself. -/
+theorem Mem.at_write (m : Mem n w) (a : BitVec k) (h : a.toNat < n) (d en : BitVec w) (j : Nat) :
+    Mem.at (Mem.write m a h d en) j = if a.toNat = j then merge (Mem.at m j) d en else Mem.at m j := by
+  unfold Mem.write
+  rw [Mem.at_set]
+  split
+  · rename_i hj; subst hj; simp [Mem.at, h]
+  · rfl
+
+/-- A read at a symbolic address as a choice over the words. Used before the memory
+term is simplified, so the choice is over the memory as written. -/
+theorem Mem.read_mux (m : Mem n w) (a : BitVec k) (h : a.toNat < n) :
+    Mem.read m a h = Mem.muxFrom m a (n - 1) (by omega) :=
+  Mem.getElem_toNat m a h
+
+/-- A word of a shadow memory updated on a clock edge. -/
+theorem Mem.at_trackClk (f : Bool) (old cur : Mem n w) (k : Nat) :
+    Mem.at (trackClk f old cur) k = trackClk f (Mem.at old k) (Mem.at cur k) := by
+  unfold trackClk; split <;> rfl
 
 theorem Mem.get_eq (v : Vector α n) (i : Fin n) : v.get i = v[i.1] := rfl
 

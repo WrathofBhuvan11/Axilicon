@@ -1,22 +1,17 @@
-"""Generate a refinement proof (Proof 2: G refines R, or Proof 3: P refines G).
+"""Generate a refinement proof: Proof 2 (G refines R) or Proof 3 (P refines G).
 
     python3 scripts/gen_proof2.py UPPER_MANIFEST LOWER_MANIFEST --rtl-module x.rtl_lean.Rtl \
         --gates-module x.rtl_lean.Gates --out-module x.lean_tb.Proof2 [--out-root DIR] [--chunks 8]
 
-Writes, under --out-root (default ../chip_datasets):
-  x/lean_tb/Proof2/Base.lean      models, rho, input map
-  x/lean_tb/Proof2/Cuts<k>.lean   the cuts, split into chunks
+Output, under --out-root (default ../chip_datasets):
+  x/lean_tb/Proof2/Base.lean      the two models, ρ and the input map
+  x/lean_tb/Proof2/Cuts<k>.lean   one cut per (event, lower field) and per output
   x/lean_tb/Proof2.lean           the refinement and the run theorem
 
-rho pairs each lower-model field with an upper-model location by name: same
-name, bit j of word k of memory `base` (`base_k__j`), bit k of field `base`
-(`base_k`), or the matching shadow bit. --hints overrides this. Unmatched
-fields are reported and left out; a wrong pairing just makes a cut fail.
-
-inMap: ports by name, missing `x_...` values get 0, and each upper crossing
-mask bit takes the matching lower mask bit (or 1 if there is none).
-
-One cut per (event, lower field) and per output, closed by bv_decide.
+ρ pairs each lower field with an upper bit, first by name, then by value: both models
+run the same random events and bits that always agree are paired. A wrong pair only
+makes its cut fail. --drop leaves pairs out; --inv-upper/--inv-lower let the cuts
+assume proven invariants.
 """
 
 from __future__ import annotations
@@ -28,6 +23,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from lce import proofkit as pk  # noqa: E402
+from lce import trace  # noqa: E402
 
 
 def width(t: str) -> int | None:
@@ -50,6 +49,13 @@ def main() -> int:
     ap.add_argument("--out-root", default=str(ROOT.parent / "chip_datasets"),
                     help="root of the Lean package the proof belongs to (default: ../chip_datasets)")
     ap.add_argument("--chunks", type=int, default=8)
+    ap.add_argument("--trace-steps", type=int, default=600,
+                    help="random events run on both models to check and complete ρ by value (0: names only)")
+    ap.add_argument("--trace-seed", type=int, default=1)
+    ap.add_argument("--trace-runs", type=int, default=4, help="independent random runs, each from reset")
+    ap.add_argument("--inv-upper", help="invariant module of the upper model (gen_invariant.py); cuts may assume it")
+    ap.add_argument("--inv-lower", help="invariant module of the lower model")
+    ap.add_argument("--drop", help="file of lower fields to leave out of ρ, one per line (a failed cut's field)")
     ap.add_argument("--hints", help="JSON: gate field -> [\"bit\", rtl_field, bit] | [\"mem\", rtl_mem, word, bit] "
                     "| [\"field\", rtl_field]. A proposal for ρ where names do not say it (the cuts check it).")
     args = ap.parse_args()
@@ -102,6 +108,97 @@ def main() -> int:
     gloc = {gf: locate_plain(gf, s["type"]) for gf, s in gstate.items() if "shadow" not in s}
     rshadow = {(s["shadow"]["source"], s["shadow"]["event"]): f for f, s in rstate.items() if "shadow" in s}
 
+    # Matching by value: both models run the same random events; a state bit's
+    # signature is its value after each event. Name matches that disagree with the
+    # trace are dropped, unmatched lower bits take the upper bit with the same
+    # signature, and upper bits synthesis merged into one flop are paired with it.
+    sig_u = sig_l = None
+    stats = {"rejected": 0, "by_value": 0, "merged": 0}
+    if args.trace_steps:
+        seeds = [args.trace_seed + k for k in range(args.trace_runs)]
+        tu, tl = trace.run_many([(args.rtl_module, R), (args.gates_module, G)], Path(args.out_root),
+                                ROOT / "build" / "trace" / args.out_module, args.trace_steps, seeds)
+        sig_u, sig_l = trace.signatures(tu, R), trace.signatures(tl, G)
+        span = (args.trace_steps + 1) * len(seeds)
+
+        def ev_of(st: dict) -> str | None:
+            return st["shadow"]["event"] if "shadow" in st else None
+
+        def similar(a: str, b: str) -> int:
+            n_ = 0
+            while n_ < min(len(a), len(b)) and a[n_] == b[n_]:
+                n_ += 1
+            return n_
+
+        def by_value(gf: str, upper_event: str | None) -> tuple | None:
+            sg = sig_l.get(("field", gf))
+            if sg is None or trace.constant(sg, span):
+                return None
+            cands = [k for k in usig.get(sg, []) if ev_of(rstate[k[1]]) == upper_event]
+            if len(cands) > 1 and trace.distinctive(sg, span):
+                best = max(similar(k[1], gf) for k in cands)
+                cands = [k for k in cands if similar(k[1], gf) == best]
+            return cands[0] if len(cands) == 1 else None
+
+        usig: dict[int, list[tuple]] = {}
+        for key, v in sig_u.items():
+            usig.setdefault(v, []).append(key)
+        for gf, loc in list(gloc.items()):
+            if loc and loc[0] != "whole" and width(gstate[gf]["type"]) == 1:
+                if sig_u.get(loc) != sig_l.get(("field", gf)):
+                    gloc[gf] = None
+                    stats["rejected"] += 1
+        for gf, s in gstate.items():
+            if "shadow" not in s and gloc[gf] is None and width(s["type"]) == 1:
+                gloc[gf] = by_value(gf, None)
+                stats["by_value"] += gloc[gf] is not None
+
+        # Buses: bit k of lower `base_k` sits at bit k - d of an upper field, with one
+        # offset d per (base, field) learned from the bits already matched. Bits whose
+        # signature is shared or constant are placed by that offset when it agrees.
+        bus = re.compile(r"(.+?)_+(\d+)$")
+        offsets: dict[tuple[str, str], set[int]] = {}
+        for gf, loc in gloc.items():
+            m = bus.match(gf)
+            if m and loc and loc[0] == "bit":
+                offsets.setdefault((m.group(1), loc[1]), set()).add(int(m.group(2)) - loc[2])
+        learned = {key: next(iter(d)) for key, d in offsets.items() if len(d) == 1}
+        # Registers that differ only in an index (one per slave, say) usually sit at
+        # offsets linear in it; two learned members predict the others.
+        num = re.compile(r"\d+")
+        family: dict[tuple[str, str], dict[int, int]] = {}
+        for (base, f), d in learned.items():
+            m = num.search(f)
+            if m:
+                family.setdefault((base, f[:m.start()] + "#" + f[m.end():]), {})[int(m.group())] = d
+        for (base, tmpl), pts in family.items():
+            if len(pts) < 2:
+                continue
+            (j0, d0), (j1, d1) = sorted(pts.items())[:2]
+            if (d1 - d0) % (j1 - j0):
+                continue
+            a = (d1 - d0) // (j1 - j0)
+            if any(d != d0 + a * (j - j0) for j, d in pts.items()):
+                continue
+            for f in rstate:
+                m = num.search(f)
+                if m and f[:m.start()] + "#" + f[m.end():] == tmpl and (base, f) not in learned:
+                    learned[(base, f)] = d0 + a * (int(m.group()) - j0)
+        for gf, s in gstate.items():
+            m = bus.match(gf)
+            if "shadow" in s or gloc[gf] is not None or not m or width(s["type"]) != 1:
+                continue
+            fits = []
+            for (base, f), d in learned.items():
+                b = int(m.group(2)) - d
+                w = width(rstate[f]["type"])
+                same = sig_u.get(("bit", f, b)) == sig_l.get(("field", gf))
+                if base == m.group(1) and w is not None and 0 <= b < w and same:
+                    fits.append(("bit", f, b))
+            if len(fits) == 1:
+                gloc[gf] = fits[0]
+                stats["by_value"] += 1
+
     def expr(loc: tuple, r: str) -> str:
         if loc[0] in ("field", "whole"):
             return f"({r}).{loc[1]}"
@@ -117,10 +214,14 @@ def main() -> int:
         elif "shadow" in s:
             src_loc = gloc.get(s["shadow"]["source"])
             rs = rshadow.get((src_loc[1], s["shadow"]["event"])) if src_loc else None
-            if rs is None:
+            loc = ((src_loc[0], rs) + tuple(src_loc[2:])) if rs else None
+            if sig_u is not None and width(s["type"]) == 1 and loc is None:
+                loc = by_value(gf, s["shadow"]["event"])
+                stats["by_value"] += loc is not None
+            if loc is None:
                 unmatched_g.append(gf)
                 continue
-            pairs.append(((src_loc[0], rs) + tuple(src_loc[2:]), gf))
+            pairs.append((loc, gf))
         elif gloc[gf] is None:
             unmatched_g.append(gf)
         else:
@@ -128,7 +229,31 @@ def main() -> int:
     # Synthesis can merge two always-equal RTL bits into one flop (top bit of a
     # binary counter and its Gray code). "__extra__" pairs the second bit too.
     extra = [((e[1], e[2]) + tuple(e[3:]), e[0]) for e in hints.get("__extra__", [])]
+    if sig_u is not None:
+        done = {p[0] for p in pairs + extra}
+        whole = {loc[1] for loc in done if loc[0] == "whole"}
+        lower: dict[tuple, list[str]] = {}
+        for loc, gf in pairs:
+            sg = sig_l.get(("field", gf))
+            if sg is not None and trace.distinctive(sg, span):
+                lower.setdefault((ev_of(gstate[gf]), sg), []).append(gf)
+        for key, v in sorted(sig_u.items()):
+            if key in done or key[1] in whole or not trace.distinctive(v, span):
+                continue
+            gfs = lower.get((ev_of(rstate[key[1]]), v), [])
+            gf = gfs[0] if len(gfs) == 1 else None
+            if gf:
+                extra.append((key, gf))
+                stats["merged"] += 1
     pairs += extra
+    dropped = set(Path(args.drop).read_text().split()) if args.drop and Path(args.drop).exists() else set()
+    tags, seen = [], {}
+    for _, gf in pairs:
+        seen[gf] = seen.get(gf, 0) + 1
+        tags.append(gf if seen[gf] == 1 else f"{gf}_m{seen[gf] - 1}")
+    keep_ = [k for k, t in enumerate(tags) if t not in dropped]
+    unmatched_g += [pairs[k][1] for k in range(len(pairs)) if k not in keep_ and tags[k] == pairs[k][1]]
+    pairs, tags = [pairs[k] for k in keep_], [tags[k] for k in keep_]
     covered = {p[0] for p in pairs}
     unmatched_r = [f for f in rstate if not any(c[1] == f for c in covered)]
 
@@ -146,9 +271,12 @@ def main() -> int:
             sr = gloc.get(mm["source"])
             if rd and sr:
                 gmask[(mm["event"], rd, sr)] = x["field"]
-                for loc2, egf in extra:
-                    if egf == mm["source"]:
-                        gmask[(mm["event"], rd, loc2)] = x["field"]
+                # a merged flop stands for every upper bit paired with it, as reader and as source
+                rds = [rd] + [loc2 for loc2, egf in extra if egf == mm["reader"]["field"]]
+                srs = [sr] + [loc2 for loc2, egf in extra if egf == mm["source"]]
+                for a in rds:
+                    for b in srs:
+                        gmask.setdefault((mm["event"], a, b), x["field"])
     in_fields = []
     for x in R["inputs"]:
         if x["kind"] == "port":
@@ -194,7 +322,12 @@ def main() -> int:
             ""]
 
     # The gate model imports its own cell library (Hw.<library>).
-    B = [f"import {args.rtl_module}", f"import {args.gates_module}", "import Hw.Refine", "import Hw.CellsUnfold",
+    invs = {}
+    for side, m_ in (("u", args.inv_upper), ("l", args.inv_lower)):
+        if m_:
+            invs[side] = json.loads(pk.module_path(Path(args.out_root), m_).with_suffix(".json").read_text())
+    B = [f"import {args.rtl_module}", f"import {args.gates_module}"] + [f"import {v['namespace']}" for v in invs.values()] + [
+         "import Hw.Refine", "import Hw.Invariant", "import Hw.CellsUnfold",
          "import Hw.MemProof", "import Hw.PmuxProof", "import Hw.Norm", "import Std.Tactic.BVDecide", "",
          "/-!", f"# Proof 2 for `{gns}` against `{rns}`: models, ρ, input map",
          "", "Generated by `scripts/gen_proof2.py`. ρ is a proposal; the cuts check it.",
@@ -207,25 +340,27 @@ def main() -> int:
         B += [f"def {nm} : Model where", f"  State := {ns}.State", f"  Event := {ns}.Event",
               f"  Input := {ns}.Input", f"  Output := {ns}.Output", f"  step := {ns}.step",
               f"  out := {ns}.rtlOut", ""]
-    conj = " ∧\n  ".join(f"{expr(loc, 'r')} = g.{gf}" for loc, gf in pairs) or "True"
-    B += ["/-- The state relation, proposed by name (see the header). -/",
-          f"abbrev ρ (r : {rns}.State) (g : {gns}.State) : Prop :=", f"  {conj}", ""]
+    # One named field per pair: a cut reads `h.c<k>` directly, at any size.
+    B += ["/-- The state relation, one field per paired gate field (see the header). -/",
+          f"structure ρ (r : {rns}.State) (g : {gns}.State) : Prop" + (" where" if pairs else "")]
+    B += [f"  c{k} : {expr(loc, 'r')} = g.{gf}" for k, (loc, gf) in enumerate(pairs)] + [""]
     B += ["/-- The witness for the RTL's free values (see the header). -/",
           f"def inMap (_g : {gns}.State) (i : {gns}.Input) : {rns}.Input :=",
           "  { " + ",\n    ".join(in_fields) + " }", "", f"end {mod}", ""]
-    (pkg / "Base.lean").write_text("\n".join(B), encoding="utf-8", newline="\n")
+    pk.write_if_changed(pkg / "Base.lean", "\n".join(B))
 
     unfold = (f"{rns}.step, {gns}.step, " + ", ".join(f"{rns}.on_{r}, {gns}.on_{g}" for g, r in evmap) +
-              f", {rns}.rtlOut, {gns}.rtlOut, inMap, hw_unfold, Hw.Mem.read, Hw.Mem.write, Hw.Mem.collide, "
-              f"Hw.bypass, Hw.merge, Hw.capture, Hw.track, Hw.trackClk, Hw.Mem.capture, Hw.Mem.track, Hw.Mem.trackClk, Hw.Mem.at")
+              f", {rns}.rtlOut, {gns}.rtlOut, inMap, hw_unfold, Hw.Mem.read, Hw.Mem.at_write, Hw.Mem.collide, "
+              f"Hw.bypass, Hw.merge, Hw.capture, Hw.track, Hw.trackClk, Hw.Mem.capture, Hw.Mem.track, Hw.Mem.at")
     # With per-field definitions a cut unfolds only the two cones it compares.
     rnx, gnx = R.get("nexts", {}), G.get("nexts", {})
     rodef = {o["field"]: o["def"] for o in R["outputs"] if "def" in o}
     godef = {o["field"]: o["def"] for o in G["outputs"] if "def" in o}
 
     def tactic(extra: list[str]) -> list[str]:
-        more = "".join(f", {x}" for x in extra)
-        return [f"  obtain ⟨{hs}⟩ := h" if n > 1 else "  have h0 := h",
+        ih, inames = inv_haves(None, None)
+        more = "".join(f", {x}" for x in extra + inames)
+        return ih + [f"  obtain ⟨{hs}⟩ := h",
                 f"  try simp only [{unfold}{more}, Hw.pmux_eq] at *",
                 f"  try simp (config := {{ decide := true }}) only [{unfold}{more}, Hw.selFrom, Hw.reduceMaxNat, Nat.reduceMul, Vector.getElem_set, Vector.getElem_ofFn, "
                 f"Vector.getElem_mk, Hw.Mem.getElem_toNat, Hw.Mem.muxFrom, Nat.reduceAdd, Hw.toNat_eq_lit, Hw.lit_eq_toNat, "
@@ -234,51 +369,10 @@ def main() -> int:
                 "  all_goals bv_decide (config := { timeout := 600 })", ""]
 
     # Cone-local cuts: `show` the goal on the two field definitions, keep only
-    # the rho conjuncts for fields they read, clear the rest.
-    def model_path(module: str) -> Path:
-        return Path(args.out_root) / Path(*module.split(".")).with_suffix(".lean")
-
-    def cones(module: str) -> dict[str, set[str]]:
-        out: dict[str, set[str]] = {}
-        name, body = None, []
-        p = model_path(module)
-        if not p.exists():
-            return out
-        for line in p.read_text(encoding="utf-8").splitlines() + ["def __end"]:
-            if line.startswith(("def ", "/--", "end ", "theorem ", "abbrev ", "structure ", "inductive ")):
-                if name is not None:
-                    out[name] = set(re.findall(r"\bs\.([A-Za-z_][A-Za-z0-9_']*)", "\n".join(body)))
-                m = re.match(r"def (\S+) \(s : State\)", line)
-                name, body = (m.group(1) if m else None), []
-            elif name is not None:
-                body.append(line)
-        return out
-
-    rcone, gcone = cones(args.rtl_module), cones(args.gates_module)
-
-    def onrefs(module: str) -> dict[tuple[str, str], set[str]]:
-        """Fields that `on_<event>` assigns directly (e.g. `old_x_e := s.x`), with
-        the fields each assignment reads."""
-        out: dict[tuple[str, str], set[str]] = {}
-        ev = None
-        p = model_path(module)
-        if not p.exists():
-            return out
-        for line in p.read_text(encoding="utf-8").splitlines():
-            m = re.match(r"def on_(\S+) \(s : State\)", line)
-            if m:
-                ev = m.group(1)
-                continue
-            if line.startswith(("def ", "/--", "end ")) or not line.strip():
-                ev = None
-                continue
-            if ev:
-                a = re.match(r"\s+([A-Za-z_][A-Za-z0-9_']*) := (.*?),?\s*}?$", line)
-                if a and not a.group(2).startswith("nx_"):
-                    out[(ev, a.group(1))] = set(re.findall(r"\bs\.([A-Za-z_][A-Za-z0-9_']*)", a.group(2)))
-        return out
-
-    ron, gon = onrefs(args.rtl_module), onrefs(args.gates_module)
+    # the rho conjuncts (and invariant conjuncts) for fields they read, clear the rest.
+    rpath, gpath = pk.module_path(Path(args.out_root), args.rtl_module), pk.module_path(Path(args.out_root), args.gates_module)
+    rcone, gcone = pk.cones(rpath), pk.cones(gpath)
+    ron, gon = pk.onrefs(rpath), pk.onrefs(gpath)
 
     def val(loc: tuple, term: str) -> str:
         """`expr` for a location whose value is `term`."""
@@ -289,20 +383,35 @@ def main() -> int:
         return f"(Hw.Mem.at ({term}) {loc[2]}).extractLsb' {loc[3]} 1"
 
     def proj(k: int) -> str:
-        return "h" + ".2" * k + (".1" if k < n - 1 else "")
+        return f"h.c{k}"
+
+    hyp = "".join(f" (h{side} : {v['namespace']}.Inv {'r' if side == 'u' else 'g'})" for side, v in invs.items())
+    carg = "".join(f" h{side}" for side in invs)
+
+    def inv_haves(rf: set[str] | None, gfs: set[str] | None) -> tuple[list[str], list[str]]:
+        """`have`s for the invariant conjuncts that share fields with the cut (all, if None)."""
+        lines, names = [], []
+        for side, v in invs.items():
+            near = rf if side == "u" else gfs
+            for c in v["conjuncts"]:
+                if near is None or set(c["fields"]) & near:
+                    lines.append(f"  have {side}{c['name']} := h{side}.{c['name']}")
+                    names.append(f"{v['namespace']}.p{c['name'][1:]}")
+        return lines + ([f"  clear{carg}"] if invs else []), names
 
     def local_tactic(show: str | None, rdef: str | None, gdef: str | None, rf: set[str], gfs: set[str],
                      unf: list[str] = ()) -> list[str]:
         keep = [k for k, (loc, gf) in enumerate(pairs) if loc[1] in rf or gf in gfs]
-        extra = ([f"{rns}.{rdef}"] if rdef else []) + ([f"{gns}.{gdef}"] if gdef else []) + list(unf)
+        ih, inames = inv_haves(rf, gfs)
+        extra = ([f"{rns}.{rdef}"] if rdef else []) + ([f"{gns}.{gdef}"] if gdef else []) + list(unf) + inames
         more = "".join(f", {x}" for x in extra)
         lines = [f"  show {show}"] if show else []
-        lines += [f"  have h{k} := {proj(k)}" for k in keep]
+        lines += [f"  have h{k} := {proj(k)}" for k in keep] + ih
         lines += ["  clear h",
                   f"  try simp only [inMap{more}, Hw.pmux_eq] at *",
-                  f"  try simp (config := {{ decide := true }}) only [inMap, hw_unfold, Hw.selFrom, Hw.reduceMaxNat, Nat.reduceMul, Hw.Mem.read, Hw.Mem.write, "
+                  f"  try simp (config := {{ decide := true }}) only [inMap, hw_unfold, Hw.selFrom, Hw.reduceMaxNat, Nat.reduceMul, Hw.Mem.read, Hw.Mem.at_write, "
                   f"Hw.Mem.collide, Hw.bypass, Hw.merge, Hw.capture, Hw.track, Hw.trackClk, Hw.Mem.capture, "
-                  f"Hw.Mem.track, Hw.Mem.trackClk, Bool.false_and, Bool.and_false, Bool.true_and, Bool.and_true, ↓reduceIte, Hw.Mem.at_ite, Hw.Mem.at_cond, Hw.Mem.at_set, Hw.Mem.at_mk, List.getD_cons_succ, List.getD_cons_zero, Hw.Mem.getElem_eq_at, Hw.Mem.getElem_fin_eq_at, BitVec.toNat_ofNat, Nat.reducePow, "
+                  f"Hw.Mem.track, Bool.false_and, Bool.and_false, Bool.true_and, Bool.and_true, ↓reduceIte, ↓Hw.Mem.read_mux, ↓Hw.Mem.at_trackClk, ↓Hw.Mem.at_ite, ↓Hw.Mem.at_cond, Hw.Mem.at_set, Hw.Mem.at_mk, List.getD_cons_succ, List.getD_cons_zero, Hw.Mem.getElem_eq_at, Hw.Mem.getElem_fin_eq_at, BitVec.toNat_ofNat, Nat.reducePow, "
                   f"Nat.reduceMod{more}, Vector.getElem_set, Vector.getElem_ofFn, "
                   f"Vector.getElem_mk, Hw.Mem.getElem_toNat, Hw.Mem.muxFrom, Nat.reduceAdd, Hw.toNat_eq_lit, Hw.lit_eq_toNat, "
                   f"dite_true, dite_false] at *",
@@ -313,7 +422,7 @@ def main() -> int:
     local = bool(rcone) and bool(gcone)
     cuts = []
     for gev_name, rev_name in evmap:
-        for loc, gf in pairs:
+        for (loc, gf), tag in zip(pairs, tags):
             lhs = expr(loc, f"{rns}.step r .{rev_name} (inMap g i)")
             extra = []
             rdef = rnx.get(rev_name, {}).get(loc[1])
@@ -322,8 +431,8 @@ def main() -> int:
                 extra.append(f"{rns}.{rdef}")
             if gdef:
                 extra.append(f"{gns}.{gdef}")
-            head_ = [f"theorem cut_{gev_name}_{gf} (r : {rns}.State) (g : {gns}.State) (i : {gns}.Input)",
-                     f"    (h : ρ r g) : {lhs} = ({gns}.step g .{gev_name} i).{gf} := by"]
+            head_ = [f"theorem cut_{gev_name}_{tag} (r : {rns}.State) (g : {gns}.State) (i : {gns}.Input)",
+                     f"   {hyp} (h : ρ r g) : {lhs} = ({gns}.step g .{gev_name} i).{gf} := by"]
             if local and rdef in rcone and gdef in gcone:
                 show = val(loc, f"{rns}.{rdef} r (inMap g i)") + " = " + f"{gns}.{gdef} g i"
                 cuts.append(head_ + local_tactic(show, rdef, gdef, rcone[rdef], gcone[gdef]))
@@ -338,7 +447,7 @@ def main() -> int:
                 cuts.append(head_ + tactic(extra))
     for rf, gf in outs:
         extra = ([f"{rns}.{rodef[rf]}"] if rf in rodef else []) + ([f"{gns}.{godef[gf]}"] if gf in godef else [])
-        head_ = [f"theorem out_{rf} (r : {rns}.State) (g : {gns}.State) (i : {gns}.Input) (h : ρ r g) :",
+        head_ = [f"theorem out_{rf} (r : {rns}.State) (g : {gns}.State) (i : {gns}.Input){hyp} (h : ρ r g) :",
                  f"    ({rns}.rtlOut r (inMap g i)).{rf} = ({gns}.rtlOut g i).{gf} := by"]
         if local and rf in rodef and gf in godef and rodef[rf] in rcone and godef[gf] in gcone:
             show = f"{rns}.{rodef[rf]} r (inMap g i) = {gns}.{godef[gf]} g i"
@@ -347,42 +456,57 @@ def main() -> int:
             cuts.append(head_ + tactic(extra))
     k_chunks = max(1, min(args.chunks, len(cuts)))
     for old in pkg.glob("Cuts*.lean"):
-        old.unlink()
+        if not old.stem[4:].isdigit() or int(old.stem[4:]) >= k_chunks:
+            old.unlink()
     for k in range(k_chunks):
         part = cuts[k::k_chunks]
         C = [f"import {mod}.Base", ""] + head + [f"namespace {mod}", "open Hw", ""]
         for c in part:
             C += c
         C += [f"end {mod}", ""]
-        (pkg / f"Cuts{k}.lean").write_text("\n".join(C), encoding="utf-8", newline="\n")
+        pk.write_if_changed(pkg / f"Cuts{k}.lean", "\n".join(C))
 
     oeq = " ∧ ".join(f"a.{rf} = b.{gf}" for rf, gf in outs) or "True"
     T = [f"import {mod}.Cuts{k}" for k in range(k_chunks)] + [""] + head + [f"namespace {mod}", "open Hw", "",
-         "def refines : Refines R G where",
+         ("def refinesInv : RefinesInv R G where" if invs else "def refines : Refines R G where"),
          "  evMap := fun " + " ".join(f"| .{g} => .{r}" for g, r in evmap),
          "  inMap := inMap",
          f"  outEq := fun a b => {oeq}",
-         "  ρ := ρ",
-         "  step_ok := by",
-         "    intro r g e i h",
-         "    cases e with"]
+         "  ρ := ρ"]
+    if invs:
+        for side, nm_ in (("u", "Hi"), ("l", "Lo")):
+            if side in invs:
+                ins = invs[side]["namespace"]
+                T += [f"  inv{nm_} := {ins}.Inv", f"  {nm_.lower()}_inv := fun s e i h => {ins}.inv_step s e i h"]
+            else:
+                T += [f"  inv{nm_} := fun _ => True", f"  {nm_.lower()}_inv := fun _ _ _ _ => trivial"]
+    T += ["  step_ok := by",
+          "    intro r g e i" + ("".join(f" h{x}" for x in ("u", "l")) if invs else "") + " h",
+          "    cases e with"]
     # match cases by name; constructor order can differ from evmap
     for gev_name, _ in evmap:
-        cs = ", ".join(f"cut_{gev_name}_{gf} r g i h" for _, gf in pairs)
-        T.append(f"    | {gev_name} => exact ⟨{cs}⟩" if n > 1 else f"    | {gev_name} => exact cut_{gev_name}_{pairs[0][1]} r g i h")
-    ocs = ", ".join(f"out_{rf} r g i h" for rf, _ in outs)
-    T += ["  out_ok := by", "    intro r g i h",
-          f"    exact ⟨{ocs}⟩" if len(outs) > 1 else f"    exact out_{outs[0][0]} r g i h", "",
+        cs = ", ".join(f"cut_{gev_name}_{t} r g i{carg} h" for t in tags)
+        T.append(f"    | {gev_name} => exact ⟨{cs}⟩")
+    ocs = ", ".join(f"out_{rf} r g i{carg} h" for rf, _ in outs)
+    T += ["  out_ok := by", "    intro r g i" + ("".join(f" h{x}" for x in ("u", "l")) if invs else "") + " h",
+          f"    exact ⟨{ocs}⟩" if len(outs) > 1 else f"    exact out_{outs[0][0]} r g i{carg} h", ""]
+    if invs:
+        T += ["/-- The refinement whose relation also carries the invariants. -/",
+              "def refines : Refines R G := refinesInv.toRefines", ""]
+    T += [
           "/-- Proof 2: every run of the gate model, from a state related to an RTL state, is",
           "matched by an RTL run that stays related, with equal outputs. -/",
-          "theorem gates_refine_rtl (sh : R.State) (sl : G.State) (h : ρ sh sl)",
+          "theorem gates_refine_rtl (sh : R.State) (sl : G.State) (h : refines.ρ sh sl)",
           "    (evs : List (G.Event × G.Input)) (i : G.Input) :",
-          "    ρ (R.run sh (refines.lift sl evs)) (G.run sl evs) ∧",
+          "    refines.ρ (R.run sh (refines.lift sl evs)) (G.run sl evs) ∧",
           "    refines.outEq (R.out (R.run sh (refines.lift sl evs)) (refines.inMap (G.run sl evs) i))",
           "      (G.out (G.run sl evs) i) :=",
           "  ⟨refines.run sh sl h evs, refines.run_out sh sl h evs i⟩", "", f"end {mod}", "",
           f"#print axioms {mod}.gates_refine_rtl", ""]
-    pkg.with_suffix(".lean").write_text("\n".join(T), encoding="utf-8", newline="\n")
+    pk.write_if_changed(pkg.with_suffix(".lean"), "\n".join(T))
+    if sig_u is not None:
+        print(f"trace: {stats['rejected']} name matches rejected, {stats['by_value']} fields matched by value, "
+              f"{stats['merged']} merged upper bits paired")
     print(f"{mod}: ρ pairs {n} fields; {len(cuts)} cuts in {k_chunks} files; "
           f"gate fields unmatched {len(unmatched_g)}; RTL fields with no partner {len(unmatched_r)}")
     return 0

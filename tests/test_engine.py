@@ -202,14 +202,26 @@ class EventModelTests(unittest.TestCase):
         self.assertIn("import Hw.Cdc", out)
         self.assertIn("old_q_clk2 : BitVec 4", out)
         self.assertIn("Hw.capture s.old_q_clk2 s.q i.m_clk2_", out)  # old or new per bit
-        # q changes on its own clock: tracked with trackClk
-        self.assertIn("old_q_clk2 := nx_clk__old_q_clk2 s i", out)
-        self.assertRegex(out, r"def nx_clk__old_q_clk2 [^\n]*\n(?:  [^\n]*\n)*  Hw\.trackClk s\.old_q_clk2 s\.q \(q_next\)\n")
+        # q's own clock: the shadow takes q's value before each rising edge
+        self.assertIn("old_q_clk2 := Hw.trackClk (Hw.Cells.rose true (s.clk) ((~~~s.clk))) s.old_q_clk2 s.q", out)
         self.assertNotIn("old_q_clk ", out)                       # own clock: no crossing
 
+    def test_crossing_source_on_a_falling_edge(self) -> None:
+        # q clocks on the falling edge of clk: only that toggle settles the shadow
+        d = counter_json()
+        m = d["modules"]["counter"]
+        m["ports"]["clk2"] = {"direction": "input", "bits": [100]}
+        cells(d)["$procdff$9"]["parameters"]["CLK_POLARITY"] = "0"
+        extra = copy.deepcopy(cells(d)["$procdff$9"])
+        extra["parameters"]["CLK_POLARITY"] = "1"
+        extra["connections"] = {"CLK": [100], "D": [5, 6, 7, 8], "Q": [101, 102, 103, 104]}
+        cells(d)["$procdff$10"] = extra
+        out = compile_dict(d)
+        self.assertIn("old_q_clk2 := Hw.trackClk (Hw.Cells.rose false (s.clk) ((~~~s.clk))) s.old_q_clk2 s.q", out)
+
     def test_crossing_source_with_async_reset(self) -> None:
-        # q has a clock and an async reset, clk2 reads it. A clock edge settles
-        # earlier changes (trackClk); the reset does not (track).
+        # q has a clock and an async reset, clk2 reads it. An active clock edge
+        # settles earlier changes (trackClk); the reset does not (track).
         d = counter_json()
         m = d["modules"]["counter"]
         m["ports"]["clk2"] = {"direction": "input", "bits": [100]}
@@ -222,7 +234,7 @@ class EventModelTests(unittest.TestCase):
         c["parameters"].update({"ARST_POLARITY": "0", "ARST_VALUE": "0101"})
         c["connections"]["ARST"] = [200]
         out = compile_dict(d)
-        self.assertRegex(out, r"def nx_clk__old_q_clk2 [^\n]*\n(?:  [^\n]*\n)*  Hw\.trackClk s\.old_q_clk2 s\.q \(q_next\)\n")
+        self.assertIn("old_q_clk2 := Hw.trackClk (Hw.Cells.rose true (s.clk) ((~~~s.clk))) s.old_q_clk2 s.q", out)
         self.assertRegex(out, r"def nx_arst__old_q_clk2 [^\n]*\n(?:  [^\n]*\n)*  Hw\.track s\.old_q_clk2 s\.q \([A-Za-z0-9_]+\)\n")
 
     def test_double_driver(self) -> None:
@@ -368,7 +380,7 @@ class MemoryTests(unittest.TestCase):
         self.assertIn("Hw.Mem.capture s.old_mem_clk s.mem i.m_clk_q_7_mem", out)
         self.assertIn("m_clk_q_7_mem : Hw.Mem 8 8", out)                            # one mask per reading bit
         self.assertIn("old_mem_clk := nx_clk2__old_mem_clk s i", out)              # clk2 writes mem
-        self.assertRegex(out, r"def nx_clk2__old_mem_clk [^\n]*\n(?:  [^\n]*\n)*  Hw\.Mem\.trackClk s\.old_mem_clk s\.mem \(mem_next\)\n")
+        self.assertRegex(out, r"def nx_clk2__old_mem_clk [^\n]*\n(?:  [^\n]*\n)*  Hw\.trackClk \(fires_clk2_rise\) s\.old_mem_clk s\.mem\n")
         self.assertIn("old_mem_clk := s.mem", out)                                  # clk reads it
 
     def test_refuse_transparency_across_clocks(self) -> None:

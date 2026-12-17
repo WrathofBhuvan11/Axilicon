@@ -218,6 +218,21 @@ def storage_call(cell: Cell, sig: Sig, edge_old: Sig, edge_new: Sig, state: dict
     return f"{i['lean']} {' '.join(args)}"
 
 
+def clock_fires(cell: Cell, edge_old: Sig, edge_new: Sig) -> str:
+    """Bool: this event makes an active clock edge for the storage cell (the same
+    test the cell's own next-state function applies). Liberty cells carry it as
+    `<cell>_fires`; Yosys storage cells clock on `CLK` with `CLK_POLARITY`."""
+    i = info(cell.type)
+    if i.get("clock_fires"):
+        pins = i["clock_pins"]
+        args = [f"({ctx(cell.conn(p))})" for p in pins for ctx in (edge_old, edge_new)]
+        return f"{i['clock_fires']} {' '.join(args)}"
+    if i["edge_ports"][:1] == ["CLK"] and "CLK_POLARITY" in i["bool_params"]:
+        pol = "true" if param_values(cell)["CLK_POLARITY"] else "false"
+        return f"Hw.Cells.rose {pol} ({edge_old(cell.conn('CLK'))}) ({edge_new(cell.conn('CLK'))})"
+    raise UnsupportedError(f"cell {cell.name} ({cell.type}): no clock edge known{where(cell.src)}")
+
+
 def call(cell: Cell, sig: Sig) -> str:
     """The cell's Hw.Cells call."""
     i = info(cell.type)
