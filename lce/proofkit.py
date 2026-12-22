@@ -5,8 +5,10 @@ its last log has no error, so an interrupted run resumes. `REUSE = False` turns 
 
 from __future__ import annotations
 
+import hashlib
 import re
 import subprocess
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -25,6 +27,9 @@ IMPORTS = ["import Hw.Invariant", "import Hw.CellsUnfold", "import Hw.MemProof",
 OPTIONS = ["set_option maxRecDepth 100000", "set_option maxHeartbeats 0",
            "set_option linter.unusedSimpArgs false", "set_option linter.unusedVariables false"]
 
+STANDARD_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
+SAT_AXIOM = re.compile(r"\._native\.bv_decide\.ax_[0-9_]+$")
+
 FIELD = re.compile(r"\bs\.([A-Za-z_][A-Za-z0-9_']*)")
 IMPORT = re.compile(r"^import (\S+)", re.M)
 ENGINE_LIB = Path(__file__).resolve().parents[1] / "lean" / ".lake" / "build" / "lib" / "lean"
@@ -37,6 +42,49 @@ def write_if_changed(path: Path, text: str) -> bool:
         return False
     path.write_text(text, encoding="utf-8", newline="\n")
     return True
+
+
+def digest(paths: list[Path], extra: str = "") -> str:
+    """Hash of the files, and of the .lean and .py files of folders, in the order given.
+    The same on every system: names sort by their text and line endings do not count."""
+    h = hashlib.sha256(extra.encode())
+    for p in paths:
+        if not p.exists():
+            continue
+        files = [p] if p.is_file() else sorted((f for e in ("*.lean", "*.py") for f in p.rglob(e)),
+                                               key=lambda f: f.relative_to(p).as_posix())
+        for f in files:
+            data = f.read_bytes().replace(b"\r\n", b"\n")
+            h.update(f"{f.name}:{len(data)}:".encode() + data)
+    return h.hexdigest()
+
+
+def axioms(log: Path) -> tuple[bool, str]:
+    """Read the `#print axioms` reports in a log: (acceptable, summary). Acceptable means
+    there is a report, no `sorry`, and only Lean's standard axioms and SAT certificates."""
+    t = log.read_text(encoding="utf-8", errors="replace")
+    if "sorryAx" in t or re.search(r"declaration uses .?sorry", t):
+        return False, "uses sorry"
+    lists = re.findall(r"depends on axioms: \[([^\]]*)\]", t)
+    if not lists and "does not depend on any axioms" not in t:
+        return False, "no axiom report"
+    used = {a.strip() for x in lists for a in x.split(",") if a.strip()}
+    sat = {a for a in used if SAT_AXIOM.search(a)}
+    other = sorted(used - sat - STANDARD_AXIOMS)
+    if other:
+        return False, f"extra axioms: {', '.join(other[:5])}"
+    return True, "standard" + (" + bv_decide" if sat else "")
+
+
+def build(root: Path, modules: list[str], log: Path) -> bool:
+    """Bring `modules` and the library modules the proofs import up to date. Compiling a
+    proof reads their compiled files and never rebuilds them."""
+    libs = [m for x in IMPORTS if (m := x.split()[1]).startswith("Hw.")]
+    p = subprocess.run(["lake", "build", *libs, *modules], cwd=root, capture_output=True, text=True,
+                       encoding="utf-8", errors="replace")
+    log.parent.mkdir(parents=True, exist_ok=True)
+    log.write_text(p.stdout + p.stderr, encoding="utf-8")
+    return p.returncode == 0
 
 
 def olean(root: Path, module: str) -> Path | None:
@@ -82,7 +130,7 @@ def sources(root: Path, module: str) -> list[Path]:
         if p.exists():
             out.append(p)
             todo += IMPORT.findall(p.read_text(encoding="utf-8"))
-    return sorted(out)
+    return sorted(out, key=lambda p: p.as_posix())
 
 
 def cones(path: Path) -> dict[str, set[str]]:
@@ -159,3 +207,9 @@ def error_lines(log: Path, file_name: str) -> list[int]:
     """Line numbers of errors reported in `file_name`."""
     pat = re.compile(rf"{re.escape(file_name)}:(\d+):\d+: error")
     return [int(m.group(1)) for m in pat.finditer(log.read_text(encoding="utf-8", errors="replace"))]
+
+
+if __name__ == "__main__":  # axilicon.sh: summary of a log's axiom report, exit 1 if not acceptable
+    ok, text = axioms(Path(sys.argv[1]))
+    print(text)
+    sys.exit(not ok)

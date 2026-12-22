@@ -137,10 +137,8 @@ if want "$LEVELS" G || want "$LEVELS" P; then
 fi
 
 # ---------------------------------------------------------------- proof checking
-axioms() {  # log -> short axiom summary
-  if grep -q sorryAx "$1"; then echo "uses sorry";
-  elif grep -q 'depends on axioms' "$1"; then echo "axioms: standard$(grep -q bv_decide.ax "$1" && echo ' + bv_decide replay')";
-  else echo "no axiom report"; fi
+axioms() {  # log -> axiom summary; fails on sorry, unknown axioms or no report
+  (cd "$ENGINE" && $PY -m lce.proofkit "$1")
 }
 check_generated() {  # n
   local n=$1 out fr=""; [ "$FRESH" = 1 ] && fr=--fresh
@@ -154,7 +152,8 @@ if want "$PROOFS" 1; then
   if [ -f "$C/lean_tb/Proof1.lean" ]; then
     (cd "$ROOT" && lake build "$CHIP.lean_tb.Proof1") > "$LOG/proof1.log" 2>&1 \
       || fail "Proof 1" "see $LOG/proof1.log"
-    row "Proof 1" PASS "$(axioms "$LOG/proof1.log"); $(secs $t)"
+    ax=$(axioms "$LOG/proof1.log") || fail "Proof 1" "$ax, see $LOG/proof1.log"
+    row "Proof 1" PASS "$ax; $(secs $t)"
   else
     row "Proof 1" skip "no lean_tb/Proof1.lean: write the spec and its proof first"
   fi

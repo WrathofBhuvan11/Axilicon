@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -382,6 +383,21 @@ class MemoryTests(unittest.TestCase):
         self.assertIn("old_mem_clk := nx_clk2__old_mem_clk s i", out)              # clk2 writes mem
         self.assertRegex(out, r"def nx_clk2__old_mem_clk [^\n]*\n(?:  [^\n]*\n)*  Hw\.trackClk \(fires_clk2_rise\) s\.old_mem_clk s\.mem\n")
         self.assertIn("old_mem_clk := s.mem", out)                                  # clk reads it
+
+    def shadow_updates(self, out: str) -> dict[str, str]:
+        return dict(re.findall(r"def nx_(\w+)__old_mem_clk [^\n]*\n(?:  [^\n]*\n)*  (Hw\.\S+) ", out))
+
+    def test_two_write_clocks_keep_each_others_fresh_writes(self) -> None:
+        d = self.second_clock(nwr=2)
+        d["modules"]["m"]["ports"]["clk3"] = {"direction": "input", "bits": [4]}
+        d["modules"]["m"]["cells"]["$mem$1"]["connections"]["WR_CLK"] = [3, 4]
+        self.assertEqual(self.shadow_updates(compile_dict(d)), {"clk2": "Hw.Mem.track", "clk3": "Hw.Mem.track"})
+
+    def test_two_write_ports_on_one_clock(self) -> None:
+        for polarity, rule in ((3, "Hw.trackClk"), (1, "Hw.Mem.track")):  # same edge, both edges
+            d = self.second_clock(nwr=2, WR_CLK_POLARITY=polarity)
+            d["modules"]["m"]["cells"]["$mem$1"]["connections"]["WR_CLK"] = [3, 3]
+            self.assertEqual(self.shadow_updates(compile_dict(d)), {"clk2": rule})
 
     def test_refuse_transparency_across_clocks(self) -> None:
         self.assertStops(self.second_clock(RD_TRANSPARENCY_MASK=1), "another clock edge")

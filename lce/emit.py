@@ -361,7 +361,10 @@ class Emitter:
             mw = self._state(spec.memid, spec.width, f"Hw.Mem {spec.size} {spec.width}")
             self.mem_word[spec.cell.name] = mw
             self.changers[id(mw)] = ev_of([p.clk for p in spec.wr])
-            self.clock_changers[id(mw)] = self.changers[id(mw)]
+            # With several write clocks, an edge of one says nothing about writes by
+            # another, so the shadow is tracked per bit instead.
+            one_edge = len({(p.clk, p.pol) for p in spec.wr}) == 1
+            self.clock_changers[id(mw)] = self.changers[id(mw)] if one_edge else set()
             self.clock_owner[id(mw)] = spec
             for p in spec.wr:
                 self.elements.append(Element("wr", f"{mw.ident}_w{p.idx}", spec.cell, [p.addr, p.data, p.en],
@@ -879,14 +882,14 @@ class Emitter:
         nexts[id(lvl)] = new_lvl
         rec: list[tuple[str, str]] = [(self._word_by_id(w).ident, v) for w, v in nexts.items()]
         # Shadows: settled on this event; on an active edge of the source's own
-        # clock, the value before the edge (Hw.trackClk); on an async change,
-        # per bit (Hw.track).
+        # clock, the value before the edge (Hw.trackClk); on an async change or a
+        # write to a memory with several write clocks, per bit (Hw.track).
         for (wid, reader), sh in self.shadows.items():
             src = self._word_by_id(wid)
             if reader == ev:
                 rec.append((sh.ident, nexts.get(wid, f"s.{src.ident}")))
             elif wid in nexts and ev in self.clock_changers.get(wid, set()):
-                fires = self._clock_fires(wid, ev, els, fire_name, edge_old, edge_new)
+                fires = self._clock_fires(wid, fire_name, edge_old, edge_new)
                 rec.append((sh.ident, f"Hw.trackClk ({fires}) s.{sh.ident} s.{src.ident}"))
             elif wid in nexts:
                 track = "Hw.Mem.track" if src.ltype else "Hw.track"
@@ -901,12 +904,11 @@ class Emitter:
         body[-1] = body[-1][:-1] + " }"
         return body + [""]
 
-    def _clock_fires(self, wid: int, ev: str, els: list[Element], fire_name, edge_old: _SigCtx, edge_new: _SigCtx) -> str:
+    def _clock_fires(self, wid: int, fire_name, edge_old: _SigCtx, edge_new: _SigCtx) -> str:
         """Bool: this event is an active clock edge of the element that stores `wid`."""
         owner = self.clock_owner[wid]
         if isinstance(owner, memory.MemSpec):
-            pols = sorted({el.port.pol for el in els if el.kind == "wr" and el.spec is owner}, reverse=True)
-            return " || ".join(fire_name(p) for p in pols)
+            return fire_name(owner.wr[0].pol)
         if isinstance(owner, Cell):
             return cells.clock_fires(owner, edge_old, edge_new)
         return fire_name(owner.pol)

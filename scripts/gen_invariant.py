@@ -150,6 +150,9 @@ def main() -> int:
     work = ROOT / "build" / "invariant" / mod
     pkg = root / Path(*mod.split("."))
 
+    if not pk.build(root, [args.module], work / "logs" / "build.log"):
+        print(f"building the library or the model failed; see {work / 'logs' / 'build.log'}")
+        return 1
     h = hashlib.sha256(json.dumps([args.module, args.steps, args.runs, args.seed, args.rounds]).encode())
     for f in [Path(args.manifest), Path(__file__), ROOT / "lce" / "trace.py",
               ROOT / "lce" / "proofkit.py"] + pk.sources(root, args.module):

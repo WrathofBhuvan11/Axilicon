@@ -3,11 +3,12 @@
     python3 scripts/check_proofs.py CHIP [--proofs 2,3] [--jobs 2] [--chunks 8] [--inv] [--fresh]
 
 For each proof:
-1. `gen_proof2.py` writes ρ, the cuts and the theorem (`--inv`: invariants first).
-2. The cut files are compiled, `--jobs` at a time; files already compiled are skipped.
-3. A failed cut's pair is left out of ρ and the proof generated again (`--rounds`).
+1. The library and the two models are built, so nothing is checked against old files.
+2. `gen_proof2.py` writes ρ, the cuts and the theorem (`--inv`: invariants first).
+3. The cut files are compiled, `--jobs` at a time; files already compiled are skipped.
+4. A failed cut's pair is left out of ρ and the proof generated again (`--rounds`).
    Every pair left out is reported.
-4. The theorem is checked and its axioms read.
+5. The theorem is checked. It passes only if its axioms are Lean's own and SAT certificates.
 
 Results are cached in CHIP/lean_tb/ProofN.check.json by a hash of all inputs; `--fresh`
 ignores the cache. Logs go to build/check/CHIP/.
@@ -16,7 +17,6 @@ ignores the cache. Logs go to build/check/CHIP/.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 import re
@@ -31,17 +31,6 @@ sys.path.insert(0, str(ROOT))
 from lce import proofkit as pk  # noqa: E402
 
 LEVELS = {2: ("Rtl", "Gates", "rtl", "gates"), 3: ("Gates", "Routed", "gates", "routed")}
-
-
-def digest(paths: list[Path], extra: str = "") -> str:
-    h = hashlib.sha256(extra.encode())
-    for p in sorted(paths):
-        if p.is_dir():
-            for f in sorted(p.rglob("*.lean")) + sorted(p.rglob("*.py")):
-                h.update(f.name.encode() + f.read_bytes())
-        elif p.exists():
-            h.update(p.name.encode() + p.read_bytes())
-    return h.hexdigest()
 
 
 def failed_cuts(log: Path, src: Path) -> set[str]:
@@ -59,15 +48,6 @@ def failed_cuts(log: Path, src: Path) -> set[str]:
     return out
 
 
-def axioms(log: Path) -> str:
-    t = log.read_text(encoding="utf-8", errors="replace")
-    if "sorryAx" in t:
-        return "uses sorry"
-    if "depends on axioms" in t:
-        return "standard" + (" + bv_decide" if "bv_decide" in t else "")
-    return "no axiom report"
-
-
 def check(chip: str, n: int, args: argparse.Namespace) -> dict:
     root, c = Path(args.root), Path(args.root) / chip
     up, lo, upm, lom = LEVELS[n]
@@ -77,14 +57,17 @@ def check(chip: str, n: int, args: argparse.Namespace) -> dict:
     log = ROOT / "build" / "check" / chip / f"proof{n}"
     log.mkdir(parents=True, exist_ok=True)
     cache = c / "lean_tb" / f"Proof{n}.check.json"
-    key = digest([pk.module_path(root, mod_u), pk.module_path(root, mod_l), man_u, man_l, hints,
-                  ROOT / "scripts" / "gen_proof2.py", ROOT / "scripts" / "gen_invariant.py", ROOT / "lce",
-                  ROOT / "lean" / "Hw"], f"{args.inv}")
+    key = pk.digest([pk.module_path(root, mod_u), pk.module_path(root, mod_l), man_u, man_l, hints,
+                     ROOT / "scripts" / "gen_proof2.py", ROOT / "scripts" / "gen_invariant.py", ROOT / "lce",
+                     ROOT / "lean" / "Hw"], f"{args.inv}")
     if cache.exists() and not args.fresh:
         old = json.loads(cache.read_text())
         if old.get("key") == key and old.get("status") == "PASS":
             return dict(old, cached=True)
     t0 = time.time()
+    if not pk.build(root, [mod_u, mod_l], log / "build.log"):
+        return {"proof": n, "chip": chip, "status": "FAIL",
+                "detail": f"building the library or the models failed, see {log / 'build.log'}"}
     py = sys.executable
     inv_args: list[str] = []
     if args.inv:
@@ -149,9 +132,12 @@ def check(chip: str, n: int, args: argparse.Namespace) -> dict:
             print(f"  Proof {n} round {rnd}: {len(bad)} cuts fail; leaving {len(tags)} pairs out of ρ and regenerating",
                   flush=True)
             continue
-        ok = pk.compile_module(root, mod, log / "theorem.log")
-        if ok:
-            result.update(status="PASS", axioms=axioms(log / "theorem.log"))
+        if pk.compile_module(root, mod, log / "theorem.log"):
+            ok, result["axioms"] = pk.axioms(log / "theorem.log")
+            if ok:
+                result["status"] = "PASS"
+            else:
+                result["detail"] = f"{result['axioms']}, see {log / 'theorem.log'}"
         else:
             result["detail"] = f"theorem failed, see {log / 'theorem.log'}"
         break
